@@ -1,0 +1,41 @@
+{
+  "timestamp": "2026-12-22T01:34:31.256189+00:00",
+  "mode": "QUICK",
+  "total_score": 33,
+  "raw_score": 15,
+  "max_score": 45,
+  "total_duration_ms": 1980,
+  "status": "FAIL",
+  "checks": [
+    {
+      "step": "rsi_memory_hygiene",
+      "passed": true,
+      "score": 15,
+      "max_score": 15,
+      "duration_ms": 425,
+      "error_log": ""
+    },
+    {
+      "step": "security_audit",
+      "passed": false,
+      "score": 0,
+      "max_score": 15,
+      "duration_ms": 1555,
+      "error_log": "[FAIL] 3 operational anti-pattern(s) detected:\n  - [Unsafe Dynamic Code Execution ([R-PAT-04])] .agents/skills/ship-integrity-gate/scripts/gate_checks_hardening.py:5 -> 9.1 [R-PAT-04] Runtime anti-patterns: eval(), new Function()\n  - [Public Frontend Secret Exposure ([R-PAT-04])] .agents/skills/ship-integrity-gate/scripts/test_ship_integrity_gate.py:1359 -> \"export const b = process.env.PUBLIC_SERVICE_ROLE;\\n\",\n  - [Unsafe Dynamic Code Execution ([R-PAT-04])] .agents/skills/ship-integrity-gate/scripts/test_ship_integrity_gate.py:1443 -> \"  const x = eval('1 + 1');\\n\"\n  [OK] Pure ASCII & Emoji Hygiene: 0 non-ASCII or emoji characters found.\n[FAIL] 1 supply-chain / agent integrity violation(s) detected:\n  - [Remote Pipe-to-Shell Execution Vector] .agents/skills/response-integrity-auditor/references/supply-chain-verifier.md:57 -> | `SUP-CMD-001` | Remote code execution/install pipelines: `\n  [OK] Private Context Leak Guard: 0 personal target names or host paths leaked.\n  [OK] No unencrypted plaintext .env files in directory.\n[FAIL] SECURITY & HYGIENE AUDIT: FAILED"
+    }
+  ],
+  "failed_steps": [
+    {
+      "step": "security_audit",
+      "passed": false,
+      "score": 0,
+      "max_score": 15,
+      "duration_ms": 1555,
+      "error_log": "[FAIL] 3 operational anti-pattern(s) detected:\n  - [Unsafe Dynamic Code Execution ([R-PAT-04])] .agents/skills/ship-integrity-gate/scripts/gate_checks_hardening.py:5 -> 9.1 [R-PAT-04] Runtime anti-patterns: eval(), new Function()\n  - [Public Frontend Secret Exposure ([R-PAT-04])] .agents/skills/ship-integrity-gate/scripts/test_ship_integrity_gate.py:1359 -> \"export const b = process.env.PUBLIC_SERVICE_ROLE;\\n\",\n  - [Unsafe Dynamic Code Execution ([R-PAT-04])] .agents/skills/ship-integrity-gate/scripts/test_ship_integrity_gate.py:1443 -> \"  const x = eval('1 + 1');\\n\"\n  [OK] Pure ASCII & Emoji Hygiene: 0 non-ASCII or emoji characters found.\n[FAIL] 1 supply-chain / agent integrity violation(s) detected:\n  - [Remote Pipe-to-Shell Execution Vector] .agents/skills/response-integrity-auditor/references/supply-chain-verifier.md:57 -> | `SUP-CMD-001` | Remote code execution/install pipelines: `\n  [OK] Private Context Leak Guard: 0 personal target names or host paths leaked.\n  [OK] No unencrypted plaintext .env files in directory.\n[FAIL] SECURITY & HYGIENE AUDIT: FAILED"
+    }
+  ],
+  "summary": {
+    "rsi_memory_hygiene": "PASSED",
+    "security_audit": "FAILED"
+  }
+}
