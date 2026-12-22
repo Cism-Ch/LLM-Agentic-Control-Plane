@@ -1,0 +1,312 @@
+{
+  "skill_name": "ai-gouvernance-auditer",
+  "version": "1.0.0",
+  "reference_date": "2026-12",
+  "advisory_only": true,
+  "disclaimer": "Advisory orientation only. Not legal advice and not a compliance certification. Verify all references against official sources and qualified counsel.",
+  "jurisdictions": ["EU", "US", "UK"],
+  "observation_statuses": ["PRESENT", "ABSENT", "TO_VERIFY", "NOT_APPLICABLE"],
+  "applicability_levels": ["APPLIES", "LIKELY", "UNKNOWN", "NOT_APPLICABLE"],
+  "branches": [
+    {
+      "id": "regulation",
+      "name": "Regulation",
+      "reference": "references/01-regulation-eu-us-uk.md",
+      "description": "Applicable EU, US, and UK laws including AI-specific and related data, sector, and cyber rules."
+    },
+    {
+      "id": "standards",
+      "name": "Standards & frameworks",
+      "reference": "references/02-standards-and-frameworks.md",
+      "description": "Voluntary management standards, risk frameworks, and AI security baselines to align with."
+    },
+    {
+      "id": "roles",
+      "name": "Roles & oversight",
+      "reference": "references/03-roles-and-oversight.md",
+      "description": "Operator roles, internal accountability, human oversight, and agent authority boundaries."
+    },
+    {
+      "id": "controls",
+      "name": "Controls",
+      "reference": "references/04-controls-checklist.md",
+      "description": "Governance control domains, audit questions, and expected evidence."
+    },
+    {
+      "id": "strategy",
+      "name": "Strategy & roadmap",
+      "reference": "references/05-strategy-roadmap.md",
+      "description": "Prioritization, operating model, 30/60/90-day roadmap, and KPIs."
+    }
+  ],
+  "control_domains": [
+    {
+      "id": "inventory",
+      "name": "AI Inventory and Ownership",
+      "purpose": "Maintain a single register of AI systems, models, and use cases with named owners and risk tiers.",
+      "scan_patterns": [
+        "ai-inventory", "ai_inventory", "system-inventory", "system_inventory",
+        "model-inventory", "model_inventory", "model-registry", "model_registry",
+        "ai-registry", "ai_registry", "ai-systems", "ai_systems",
+        "ai-register", "ai_register", "use-case-register", "use_case_register",
+        "owner-registry", "owner_registry"
+      ],
+      "questions": [
+        "Is there a single register of AI systems, models, and use cases?",
+        "Does each entry name a business owner, technical owner, purpose, lifecycle stage, data types, and risk tier?",
+        "Are embedded or third-party AI features (copilots, APIs, agents) included?",
+        "Is the inventory reviewed on a schedule and when new systems are introduced?"
+      ],
+      "evidence_hints": [
+        "AI_INVENTORY.md or equivalent system register",
+        "risk tier and owner columns",
+        "review date or review log"
+      ],
+      "references": ["ISO/IEC 42001 operational planning", "NIST AI RMF Govern/Map"]
+    },
+    {
+      "id": "risk_assessment",
+      "name": "Risk and Impact Assessment",
+      "purpose": "Assess AI risks and impacts proportionately, including DPIA and FRIA where applicable.",
+      "scan_patterns": [
+        "risk-assessment", "risk_assessment", "ai-risk", "ai_risk",
+        "risk-register", "risk_register", "model-risk", "model_risk",
+        "dpia", "impact-assessment", "impact_assessment", "fria",
+        "fundamental-rights", "fundamental_rights"
+      ],
+      "questions": [
+        "Is there a documented risk assessment for each AI system, proportionate to its risk tier?",
+        "If personal data is processed, is a DPIA completed or screened out with a recorded rationale?",
+        "Is a fundamental-rights impact assessment required and performed for applicable EU uses?",
+        "Are mitigations assigned to owners with due dates and re-assessed on change?"
+      ],
+      "evidence_hints": [
+        "risk register or risk assessment record",
+        "DPIA / PIA / FRIA document",
+        "mitigation tracker with owners and dates"
+      ],
+      "references": ["ISO/IEC 23894", "NIST AI RMF Map/Measure/Manage", "GDPR Art. 35", "EU AI Act"]
+    },
+    {
+      "id": "data_controls",
+      "name": "Data Controls",
+      "purpose": "Govern data classification, lawful basis, provenance, retention, and transfers.",
+      "scan_patterns": [
+        "data-classification", "data_classification", "data-retention", "data_retention",
+        "retention-policy", "retention_policy", "data-governance", "data_governance",
+        "data-processing", "data_processing", "records-of-processing",
+        "data-map", "data_map", "lineage", "privacy-policy", "privacy_policy",
+        "subprocessor", "data-protection", "data_protection"
+      ],
+      "questions": [
+        "Is data classified with retention and deletion rules?",
+        "Is there a lawful basis, processing record, and processor agreement for personal data?",
+        "Are training/fine-tuning data provenance, licensing, and quality documented?",
+        "Are prompts, logs, and retrieval stores protected from leaking personal or secret data?",
+        "Are cross-border transfers and subprocessors documented?"
+      ],
+      "evidence_hints": [
+        "data classification and retention policy",
+        "records of processing or data map",
+        "DPA / subprocessor list",
+        "data lineage and provenance notes"
+      ],
+      "references": ["GDPR / UK GDPR", "ISO/IEC 42001 Annex A", "NIST AI 600-1"]
+    },
+    {
+      "id": "transparency_docs",
+      "name": "Transparency and Documentation",
+      "purpose": "Document the system and communicate honestly with users and deployers.",
+      "scan_patterns": [
+        "model-card", "model_card", "system-card", "system_card", "datasheet",
+        "data-sheet", "data_sheet", "technical-documentation", "technical_documentation",
+        "transparency", "instructions-for-use", "instructions_for_use",
+        "ai-documentation", "ai_documentation", "model-documentation",
+        "model_documentation", "user-notice", "user_notice"
+      ],
+      "questions": [
+        "Is there a model card or system card describing purpose, limits, evaluation, and known risks?",
+        "Are users informed when interacting with AI and when content is synthetic where required?",
+        "Are instructions for use and technical documentation available to operators?",
+        "Are claims about the system accurate and non-deceptive?",
+        "Is documentation versioned with the system?"
+      ],
+      "evidence_hints": [
+        "model or system card",
+        "user notice or transparency page",
+        "technical documentation or instructions for use"
+      ],
+      "references": ["EU AI Act transparency and technical documentation", "NIST AI RMF", "ISO/IEC 22989"]
+    },
+    {
+      "id": "human_oversight",
+      "name": "Human Oversight",
+      "purpose": "Ensure meaningful human control over high-impact and irreversible AI actions.",
+      "scan_patterns": [
+        "human-oversight", "human_oversight", "human-in-the-loop", "human_in_the_loop",
+        "approval-gate", "approval_gate", "approval-policy", "approval_policy",
+        "escalation-policy", "escalation_policy", "escalation", "override-policy",
+        "override_policy", "oversight", "review-board", "review_board"
+      ],
+      "questions": [
+        "Are high-impact or irreversible actions gated by a named human approver?",
+        "Can reviewers override, pause, or stop the system, and has this been tested?",
+        "Are escalation paths and reviewer training documented?",
+        "Are review decisions and overrides logged?",
+        "Are fully automated decisions with significant effects avoided or safeguarded?"
+      ],
+      "evidence_hints": [
+        "approval policy or gate design",
+        "escalation contacts and reviewer roster",
+        "training records and override logs"
+      ],
+      "references": ["EU AI Act human oversight duties", "GDPR Art. 22", "UK ICO guidance", "ISO/IEC 42001"]
+    },
+    {
+      "id": "agent_controls",
+      "name": "AI and Agent Security",
+      "purpose": "Protect AI systems and agents against misuse, injection, excessive agency, and supply-chain threats.",
+      "scan_patterns": [
+        "threat-model", "threat_model", "owasp", "atlas", "llm-security",
+        "llm_security", "prompt-injection", "prompt_injection", "red-team",
+        "red_team", "agent-security", "agent_security", "agent-policy",
+        "agent_policy", "tool-permission", "tool_permission", "ai-security",
+        "ai_security", "model-security", "model_security", "guardrail",
+        "permissions-matrix", "permissions_matrix"
+      ],
+      "questions": [
+        "Is there a threat model for LLM and agent risks such as prompt injection and excessive agency?",
+        "Are tools and credentials least-privilege, scoped, allowlisted, and sandboxed?",
+        "Are model inputs and outputs validated, and are secrets kept out of prompts and logs?",
+        "Is there a tested kill switch or token revocation path?",
+        "Is the AI supply chain assessed and tracked?"
+      ],
+      "evidence_hints": [
+        "threat model covering OWASP LLM and MITRE ATLAS",
+        "agent permissions matrix or tool allowlist",
+        "red-team or guardrail configuration"
+      ],
+      "references": ["OWASP Top 10 for LLM Applications", "MITRE ATLAS", "NIST AI 600-1", "ISO/IEC 27001"]
+    },
+    {
+      "id": "monitoring_audit",
+      "name": "Monitoring, Logging, and Audit",
+      "purpose": "Log AI activity and monitor quality, drift, bias, and incidents over time.",
+      "scan_patterns": [
+        "monitoring", "audit-log", "audit_log", "audit-trail", "audit_trail",
+        "observability", "drift", "model-monitoring", "model_monitoring",
+        "logging-policy", "logging_policy", "post-market", "post_market",
+        "model-evaluation", "model_evaluation", "eval-plan", "eval_plan",
+        "evaluation-report", "evaluation_report"
+      ],
+      "questions": [
+        "Are inputs, outputs, tool calls, and decisions logged with retention and access controls?",
+        "Are quality, drift, bias, and incident metrics monitored with alert thresholds?",
+        "Are pre-deployment evaluations documented and repeated on change?",
+        "Is there a production monitoring and periodic review process?",
+        "Can logs reconstruct a decision for audit or complaint handling?"
+      ],
+      "evidence_hints": [
+        "logging policy or configuration",
+        "monitoring plan or dashboards",
+        "evaluation reports and audit trail samples"
+      ],
+      "references": ["NIST AI RMF Measure/Manage", "ISO/IEC 42001 performance evaluation", "EU AI Act post-market monitoring"]
+    },
+    {
+      "id": "incident_response",
+      "name": "Incident Response and Redress",
+      "purpose": "Prepare for AI incidents, regulatory reporting, and channels for affected people.",
+      "scan_patterns": [
+        "incident-response", "incident_response", "incident-report", "incident_report",
+        "serious-incident", "serious_incident", "incident-runbook", "incident_runbook",
+        "vulnerability-disclosure", "vulnerability_disclosure", "security-policy",
+        "security_policy", "redress", "complaint", "grievance", "bug-bounty", "bug_bounty"
+      ],
+      "questions": [
+        "Is there an AI-specific incident runbook covering harm, leak, malfunction, misuse, and injection?",
+        "Are roles, contacts, severity levels, and reporting deadlines defined?",
+        "Is there a channel for affected people to report issues or contest decisions?",
+        "Are incidents and complaints tracked to closure with lessons learned?"
+      ],
+      "evidence_hints": [
+        "incident response plan or runbook",
+        "serious-incident reporting procedure",
+        "complaint or redress channel",
+        "post-incident review records"
+      ],
+      "references": ["EU AI Act serious-incident reporting", "NIS2 / DORA where applicable", "ISO/IEC 42001"]
+    },
+    {
+      "id": "vendor_management",
+      "name": "Third-Party and Vendor Management",
+      "purpose": "Assess and contract AI vendors, model providers, and subprocessors.",
+      "scan_patterns": [
+        "vendor", "third-party", "third_party", "supplier", "subprocessor",
+        "procurement", "due-diligence", "due_diligence", "model-provider",
+        "model_provider"
+      ],
+      "questions": [
+        "Is there an inventory of AI vendors, model providers, and subprocessors?",
+        "Is due diligence performed on security, privacy, model documentation, and data use?",
+        "Do contracts cover data use, retention, audit rights, incident notice, and exit?",
+        "Are vendor changes monitored and re-assessed?"
+      ],
+      "evidence_hints": [
+        "vendor register",
+        "due-diligence checklist or assessment",
+        "DPA / SCCs and model provider terms"
+      ],
+      "references": ["EU AI Act provider and GPAI duties", "DORA / NIS2 where applicable", "ISO/IEC 42001"]
+    },
+    {
+      "id": "policies_training",
+      "name": "Policies, Training, and Governance Cadence",
+      "purpose": "Set rules, build capability, and run a regular governance cadence.",
+      "scan_patterns": [
+        "ai-policy", "ai_policy", "responsible-ai", "responsible_ai",
+        "acceptable-use", "acceptable_use", "ai-ethics", "ai_ethics",
+        "ai-charter", "ai_charter", "code-of-conduct", "code_of_conduct",
+        "governance-policy", "governance_policy", "ai-guideline", "ai_guideline",
+        "ai-training", "ai_training", "training-record", "training_record",
+        "committee-charter", "committee_charter"
+      ],
+      "questions": [
+        "Is there an AI policy covering acceptable use, prohibited uses, approvals, and roles?",
+        "Do employees, developers, and reviewers receive AI governance training?",
+        "Does a governance body meet with a charter, agenda, and decision log?",
+        "Are policies reviewed, communicated, and enforced?"
+      ],
+      "evidence_hints": [
+        "AI or acceptable-use policy",
+        "training records",
+        "governance committee charter or minutes"
+      ],
+      "references": ["NIST AI RMF Govern", "ISO/IEC 42001 leadership and competence"]
+    },
+    {
+      "id": "change_management",
+      "name": "Change Management and Evaluation",
+      "purpose": "Control model, prompt, and provider changes with evaluation and rollback.",
+      "scan_patterns": [
+        "change-management", "change_management", "model-release", "model_release",
+        "deployment-checklist", "deployment_checklist", "pre-deployment",
+        "pre_deployment", "release-gate", "release_gate", "rollback",
+        "model-version", "model_version", "change-log", "change_log"
+      ],
+      "questions": [
+        "Are model, prompt, and provider changes versioned and approved before deployment?",
+        "Is there a pre-deployment evaluation gate with acceptance criteria?",
+        "Is a rollback path defined and tested for significant changes?",
+        "Are significant changes re-assessed for risk, privacy, and security?"
+      ],
+      "evidence_hints": [
+        "release or change checklist",
+        "versioning convention",
+        "pre-deployment evaluation report",
+        "rollback plan"
+      ],
+      "references": ["NIST AI RMF", "ISO/IEC 42001 operational control", "ISO/IEC 27001 change management"]
+    }
+  ]
+}

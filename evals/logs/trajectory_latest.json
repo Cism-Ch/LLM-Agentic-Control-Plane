@@ -1,26 +1,26 @@
 {
-  "timestamp": "2026-12-22T02:53:28.938286+00:00",
-  "mode": "QUICK",
+  "timestamp": "2026-12-22T23:37:21.385366+00:00",
+  "mode": "FULL",
   "total_score": 100,
-  "raw_score": 45,
-  "max_score": 45,
-  "total_duration_ms": 8106,
+  "raw_score": 35,
+  "max_score": 35,
+  "total_duration_ms": 7739,
   "status": "PASS",
   "checks": [
     {
       "step": "rsi_memory_hygiene",
       "passed": true,
-      "score": 15,
-      "max_score": 15,
-      "duration_ms": 720,
+      "score": 10,
+      "max_score": 10,
+      "duration_ms": 499,
       "error_log": ""
     },
     {
       "step": "security_audit",
       "passed": true,
-      "score": 15,
-      "max_score": 15,
-      "duration_ms": 2420,
+      "score": 10,
+      "max_score": 10,
+      "duration_ms": 3421,
       "error_log": ""
     },
     {
@@ -28,7 +28,7 @@
       "passed": true,
       "score": 15,
       "max_score": 15,
-      "duration_ms": 4966,
+      "duration_ms": 3818,
       "error_log": ""
     }
   ],

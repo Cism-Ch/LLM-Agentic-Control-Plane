@@ -17,6 +17,7 @@
 |                         |  |                         |  | [x] TASK-PACK-02        |
 |                         |  |                         |  | [x] TASK-GITHUB-01..04  |
 |                         |  |                         |  | [x] TASK-EVAL-01        |
+|                         |  |                         |  | [x] TASK-GOV-01..04     |
 +-------------------------+  +-------------------------+  +-------------------------+
 ```
 
@@ -92,6 +93,36 @@
 
 ---
 
+## Active Sprint 02: Consultative AI Governance Audit Skill (`ai-gouvernance-auditer`)
+
+- [x] **`TASK-GOV-01` - Multi-Jurisdiction Governance References & Report Template**
+  - **Priority:** HIGH
+  - **Target files:** `skills/ai-gouvernance-auditer/references/*`, `skills/ai-gouvernance-auditer/resources/*`
+  - **Acceptance criteria:**
+    - [x] `TASK-GOV-01.01`: EU/US/UK regulation reference, standards & frameworks, roles & oversight, controls checklist, strategy roadmap (all dated, advisory, ASCII-clean).
+    - [x] `TASK-GOV-01.02`: `governance-audit-template.md` + `governance-controls.json` catalog.
+
+- [x] **`TASK-GOV-02` - `ai-gouvernance-auditer` `SKILL.md` & Progressive Disclosure**
+  - **Priority:** HIGH
+  - **Target files:** `skills/ai-gouvernance-auditer/SKILL.md`
+  - **Acceptance criteria:**
+    - [x] `TASK-GOV-02.01`: Concise `SKILL.md` (< 200L) with frontmatter `name: ai-gouvernance-auditer`, 3 modes, consultative rules (no score/certification), valid relative links.
+
+- [x] **`TASK-GOV-03` - Deterministic Evidence Scanner & Unit Tests**
+  - **Priority:** HIGH
+  - **Target files:** `skills/ai-gouvernance-auditer/scripts/governance_scan.py`, `skills/ai-gouvernance-auditer/evals/test_ai_governance_auditer.py`
+  - **Acceptance criteria:**
+    - [x] `TASK-GOV-03.01`: Pure-ASCII, zero-dependency fact-collector outputting JSON evidence (no scoring, no verdict).
+    - [x] `TASK-GOV-03.02`: Unit tests cover evidence detection, empty repo, AI signals, and JSON CLI output.
+
+- [x] **`TASK-GOV-04` - Pack Integration, Sync & Guardrail Validation**
+  - **Priority:** HIGH
+  - **Target files:** `README.md`, `AGENTS.md`, `pyproject.toml`, `.agents/skills/ai-gouvernance-auditer/`, `docs/TASKS.md`
+  - **Acceptance criteria:**
+    - [x] `TASK-GOV-04.01`: Sync to `.agents/skills/`, pass unit tests, `validate_pack.py`, `run_fullstack_eval.py`, `security_audit.py`, and `--sprint-gate`.
+
+---
+
 ## Completed Tasks History
 
 | Date | Task ID | Title & Description | Created / Modified Files |
@@ -105,3 +136,4 @@
 | 2026-12-22 | `TASK-AUDIT-05` | Per-check remediations, `audit_history.py` delta log & RSI Sprint backlog export | `skills/modern-web-audit-gate/resources/rubric.json`, `skills/modern-web-audit-gate/scripts/*`, `skills/modern-web-audit-gate/SKILL.md` |
 | 2026-12-22 | `TASK-GITHUB-01..04` | Skill #2 `repo-readiness` (12 Launch items, 5 non-blocking Extra Credit, 4 blocking Health Pillars, scanner, scorer, report & tests) | `skills/repo-readiness/*`, `.agents/skills/repo-readiness/*`, `README.md`, `pyproject.toml` |
 | 2026-12-22 | `TASK-EVAL-01` | Fix false positives in `evals/security_audit.py` (docstrings, skill `test_*.py`, `SUP-*` doc rows) & capitalize `[R-PAT-07]` | `evals/security_audit.py`, `.agents/rules/modules/pattern_recognition.md` |
+| 2026-12-22 | `TASK-GOV-01..04` | Skill #3 `ai-gouvernance-auditer` (EU/US/UK advisory references, 11 control domains, JSON catalog, report template, evidence scanner, tests) | `skills/ai-gouvernance-auditer/*`, `.agents/skills/ai-gouvernance-auditer/*`, `README.md`, `AGENTS.md`, `pyproject.toml` |

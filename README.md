@@ -17,7 +17,8 @@ Cism-AI-Skill-Pack/
 │   └── workflows/                    # RSI workflows (/rsi-feature, /reset-rsi)
 ├── skills/                           # Modular Pack Registry (1 directory = 1 skill)
 │   ├── modern-web-audit-gate/        # Skill #1: Comprehensive 10-Area Website Audit
-│   └── repo-readiness/               # Skill #2: Pre-Push & GitHub Launch Readiness Gate
+│   ├── repo-readiness/               # Skill #2: Pre-Push & GitHub Launch Readiness Gate
+│   └── ai-gouvernance-auditer/       # Skill #3: Consultative Multi-Jurisdiction AI Governance Audit
 ├── scripts/                          # Pack-level tooling (modular skill sync)
 ├── docs/                             # SSOT task tracking (TASKS.md)
 └── evals/                            # RSI evaluation & security audit suite
@@ -29,6 +30,7 @@ Cism-AI-Skill-Pack/
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | `modern-web-audit-gate` | [skills/modern-web-audit-gate](skills/modern-web-audit-gate/SKILL.md) | Ready (v1.1.0) | 10-area website audit framework (60 checks, 0-100 health score, delta history, RSI Sprint backlog). |
 | 2 | `repo-readiness` | [skills/repo-readiness](skills/repo-readiness/SKILL.md) | Ready (v1.0.0) | Pre-push & GitHub launch readiness audit (12 Launch items, 5 non-blocking Extra Credit, 4 blocking Health Pillars). |
+| 3 | `ai-gouvernance-auditer` | [skills/ai-gouvernance-auditer](skills/ai-gouvernance-auditer/SKILL.md) | Ready (v1.0.0) | Consultative multi-jurisdiction AI governance audit (EU/US/UK laws, standards, roles, 11 control domains, evidence scanner, strategy roadmap - advisory only). |
 
 ## Root Governance Skills Installed
 
