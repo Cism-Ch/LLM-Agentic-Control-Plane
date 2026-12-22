@@ -2,13 +2,19 @@
 .env
 .env.*
 !.env.example
+*.pem
+*.key
 
-# Python
+# Node / Python
+node_modules/
 __pycache__/
 *.py[cod]
 .pytest_cache/
 *.egg-info/
 .venv/
+
+# Runtime telemetry (local only)
+.agents/telemetry/
 
 # OS / IDE
 .DS_Store

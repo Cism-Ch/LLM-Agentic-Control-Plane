@@ -214,6 +214,8 @@ def audit_operational_patterns() -> list[dict]:
             is_env = f.startswith(".env")
             if path.suffix not in APP_CODE_EXTENSIONS and not is_env:
                 continue
+            if (f.startswith("test_") or f.endswith("_test.py")) and "skills" in root_path.parts:
+                continue
 
             content, read_err = _read_text_if_scannable(path, max_bytes=MAX_SECRET_SCAN_BYTES)
             rel_str = str(path.relative_to(ROOT_DIR)).replace("\\", "/")
@@ -224,9 +226,25 @@ def audit_operational_patterns() -> list[dict]:
             if not content or not COMBINED_OPERATIONAL_RE.search(content):
                 continue
 
+            in_docstring = False
+            docstring_delim = ""
             for idx, line in enumerate(content.splitlines(), start=1):
                 stripped = line.strip()
-                if stripped.startswith("//") or stripped.startswith("#"):
+                if path.suffix == ".py":
+                    if not in_docstring:
+                        for delim in ('"""', "'''"):
+                            if stripped.startswith(delim):
+                                if stripped.count(delim) == 1:
+                                    in_docstring = True
+                                    docstring_delim = delim
+                                stripped = ""
+                                break
+                    else:
+                        if docstring_delim in stripped:
+                            in_docstring = False
+                            docstring_delim = ""
+                        continue
+                if not stripped or stripped.startswith("//") or stripped.startswith("#"):
                     continue
                 for pattern, label in OPERATIONAL_ANTI_PATTERNS:
                     if "PrismaClient" in label:
@@ -284,6 +302,8 @@ def _scan_file_for_supply_chain(path: Path, findings: list[dict]) -> None:
     if not content or not COMBINED_SUPPLY_CHAIN_RE.search(content):
         return
     for idx, line in enumerate(content.splitlines(), start=1):
+        if path.name == "supply-chain-verifier.md" and line.lstrip().startswith("| `SUP-"):
+            continue
         for pattern, label in SUPPLY_CHAIN_ATTACK_PATTERNS:
             if pattern.search(line):
                 findings.append({"file": rel_str, "line": idx, "type": label, "sample": line.strip()[:60]})

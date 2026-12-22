@@ -16,7 +16,8 @@ Cism-AI-Skill-Pack/
 │   │   └── ship-integrity-gate/
 │   └── workflows/                    # RSI workflows (/rsi-feature, /reset-rsi)
 ├── skills/                           # Modular Pack Registry (1 directory = 1 skill)
-│   └── website-audit/                # Skill #1: Comprehensive 10-Area Website Audit
+│   ├── modern-web-audit-gate/        # Skill #1: Comprehensive 10-Area Website Audit
+│   └── repo-readiness/               # Skill #2: Pre-Push & GitHub Launch Readiness Gate
 ├── scripts/                          # Pack-level tooling (modular skill sync)
 ├── docs/                             # SSOT task tracking (TASKS.md)
 └── evals/                            # RSI evaluation & security audit suite
@@ -26,7 +27,8 @@ Cism-AI-Skill-Pack/
 
 | # | Skill | Path | Status | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | `website-audit` | [skills/website-audit](skills/website-audit/SKILL.md) | Ready (v1.0.0) | 10-area website audit framework (60 checks, 0-100 health score, Quick Wins, 4-step Action Plan). |
+| 1 | `modern-web-audit-gate` | [skills/modern-web-audit-gate](skills/modern-web-audit-gate/SKILL.md) | Ready (v1.1.0) | 10-area website audit framework (60 checks, 0-100 health score, delta history, RSI Sprint backlog). |
+| 2 | `repo-readiness` | [skills/repo-readiness](skills/repo-readiness/SKILL.md) | Ready (v1.0.0) | Pre-push & GitHub launch readiness audit (12 Launch items, 5 non-blocking Extra Credit, 4 blocking Health Pillars). |
 
 ## Root Governance Skills Installed
 

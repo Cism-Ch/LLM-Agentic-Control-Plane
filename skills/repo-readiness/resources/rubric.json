@@ -1,0 +1,209 @@
+{
+  "schema_version": "1.0.0",
+  "skill_name": "repo-readiness",
+  "title": "GitHub Project Launch Readiness Rubric",
+  "readiness_tiers": [
+    {
+      "min": 90,
+      "max": 100,
+      "label": "READY",
+      "summary": "Prepared, polished, and ready to ship!"
+    },
+    {
+      "min": 70,
+      "max": 89,
+      "label": "ALMOST READY",
+      "summary": "Keep going! Minor polish items remain."
+    },
+    {
+      "min": 50,
+      "max": 69,
+      "label": "NEEDS POLISH",
+      "summary": "Several launch essentials need attention before pushing."
+    },
+    {
+      "min": 0,
+      "max": 49,
+      "label": "NOT READY",
+      "summary": "Critical gaps or blocking health checks must be resolved first."
+    }
+  ],
+  "launch_checklist": [
+    {
+      "id": "01-readme-polished",
+      "number": 1,
+      "name": "README Polished",
+      "optional": false,
+      "priority": "P0",
+      "remediation": "Write a clear, structured README.md with project purpose, features, and usage."
+    },
+    {
+      "id": "02-screenshots-added",
+      "number": 2,
+      "name": "Screenshots Added",
+      "optional": true,
+      "priority": "P2",
+      "remediation": "Add screenshots or GIFs in README.md (or mark NOT_APPLICABLE for non-visual/CLI libs)."
+    },
+    {
+      "id": "03-installation-guide",
+      "number": 3,
+      "name": "Installation Guide",
+      "optional": false,
+      "priority": "P0",
+      "remediation": "Document exact copy-pasteable prerequisites, install, and run commands in README.md."
+    },
+    {
+      "id": "04-dependencies-manifest",
+      "number": 4,
+      "name": "Dependencies Manifest",
+      "optional": false,
+      "priority": "P0",
+      "remediation": "Include a clean dependency manifest (requirements.txt, pyproject.toml, package.json, Cargo.toml, or go.mod)."
+    },
+    {
+      "id": "05-clean-folder-structure",
+      "number": 5,
+      "name": "Clean Folder Structure",
+      "optional": false,
+      "priority": "P1",
+      "remediation": "Organize source, tests, docs, and scripts into clear top-level directories without stray temp files."
+    },
+    {
+      "id": "06-license-added",
+      "number": 6,
+      "name": "License Added",
+      "optional": false,
+      "priority": "P0",
+      "remediation": "Add an appropriate LICENSE file (MIT, Apache-2.0, etc.) at the repository root."
+    },
+    {
+      "id": "07-demo-video",
+      "number": 7,
+      "name": "Demo Video",
+      "optional": true,
+      "priority": "P2",
+      "remediation": "Add a short demo video/asciinema link (or mark NOT_APPLICABLE if not needed)."
+    },
+    {
+      "id": "08-env-variables-hidden",
+      "number": 8,
+      "name": "Env Variables Hidden",
+      "optional": false,
+      "priority": "P0",
+      "remediation": "Ensure .env is gitignored, no secrets are committed, and provide .env.example with placeholders."
+    },
+    {
+      "id": "09-good-commit-messages",
+      "number": 9,
+      "name": "Good Commit Messages",
+      "optional": false,
+      "priority": "P1",
+      "remediation": "Use meaningful, atomic, consistent commit messages (e.g., Conventional Commits: feat:, fix:, docs:)."
+    },
+    {
+      "id": "10-deployment-working",
+      "number": 10,
+      "name": "Deployment Working",
+      "optional": false,
+      "priority": "P0",
+      "remediation": "Verify build succeeds, test suite passes, and live deployment URL (if applicable) is accessible."
+    },
+    {
+      "id": "11-tech-stack-documented",
+      "number": 11,
+      "name": "Tech Stack Documented",
+      "optional": false,
+      "priority": "P1",
+      "remediation": "Explicitly document languages, frameworks, runtime, and key libraries in README.md."
+    },
+    {
+      "id": "12-badges-configured",
+      "number": 12,
+      "name": "Badges Configured",
+      "optional": false,
+      "priority": "P1",
+      "remediation": "Add shields/badges (CI/build status, license, version, or test status) near the top of README.md."
+    }
+  ],
+  "extra_credit": {
+    "blocking": false,
+    "items": [
+      {
+        "id": "project-topics",
+        "name": "Add Project Topics",
+        "remediation": "Configure descriptive GitHub repository topics/tags for discoverability."
+      },
+      {
+        "id": "contributing-guide",
+        "name": "Write Contributing Guide",
+        "remediation": "Add CONTRIBUTING.md explaining local setup, PR workflow, and code standards."
+      },
+      {
+        "id": "code-of-conduct",
+        "name": "Add Code of Conduct",
+        "remediation": "Add CODE_OF_CONDUCT.md (e.g., Contributor Covenant) at the root."
+      },
+      {
+        "id": "issues-discussions-templates",
+        "name": "Enable Issues & Templates",
+        "remediation": "Add .github/ISSUE_TEMPLATE/ and PULL_REQUEST_TEMPLATE.md and enable Issues/Discussions."
+      },
+      {
+        "id": "changelog-or-security",
+        "name": "Changelog & Security Policy",
+        "remediation": "Add CHANGELOG.md and/or SECURITY.md for release history and vulnerability reporting."
+      }
+    ]
+  },
+  "repo_health_pillars": [
+    {
+      "id": "documentation",
+      "name": "Documentation",
+      "blocking": true,
+      "min_threshold": 70,
+      "checks": [
+        "README Clarity & Structure",
+        "Installation & Usage Steps",
+        "Tech Stack & Badges Present",
+        "License & Core Docs Present"
+      ]
+    },
+    {
+      "id": "security",
+      "name": "Security",
+      "blocking": true,
+      "min_threshold": 100,
+      "checks": [
+        "Zero Tracked .env or Secret Leaks",
+        "Airtight .gitignore (.env, keys)",
+        "Clean Prod Dependencies / No Known Critical CVEs",
+        "No Hardcoded Tokens in Source"
+      ]
+    },
+    {
+      "id": "maintainability",
+      "name": "Maintainability",
+      "blocking": true,
+      "min_threshold": 70,
+      "checks": [
+        "Clean Modular Folder Structure",
+        "Dependency Manifest Present",
+        "Atomic Conventional Commits",
+        "Lint / Typecheck / CI Configured"
+      ]
+    },
+    {
+      "id": "performance",
+      "name": "Performance",
+      "blocking": true,
+      "min_threshold": 70,
+      "checks": [
+        "Build Succeeds Cleanly",
+        "Tests Pass Without Regression",
+        "No Oversized Unoptimized Assets (> 500 KB)",
+        "No Heavy Build/Cache Artifacts Tracked in Git"
+      ]
+    }
+  ]
+}

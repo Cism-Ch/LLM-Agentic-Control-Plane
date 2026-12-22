@@ -1,4 +1,5 @@
 [tool.pyright]
 extraPaths = [
-  "skills/website-audit/scripts",
+  "skills/modern-web-audit-gate/scripts",
+  "skills/repo-readiness/scripts",
 ]
