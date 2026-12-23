@@ -20,6 +20,7 @@
 |                         |  |                         |  | [x] TASK-GOV-01..04     |
 |                         |  |                         |  | [x] TASK-SAFETY-01..04  |
 |                         |  |                         |  | [x] TASK-GOV-05         |
+|                         |  |                         |  | [x] TASK-GOV-06         |
 +-------------------------+  +-------------------------+  +-------------------------+
 ```
 
@@ -95,31 +96,31 @@
 
 ---
 
-## Active Sprint 02: Consultative AI Governance Audit Skill (`ai-gouvernance-auditer`)
+## Active Sprint 02: Consultative AI Governance Audit Skill (`ai-gouvernance-auditor`)
 
 - [x] **`TASK-GOV-01` - Multi-Jurisdiction Governance References & Report Template**
   - **Priority:** HIGH
-  - **Target files:** `skills/ai-gouvernance-auditer/references/*`, `skills/ai-gouvernance-auditer/resources/*`
+  - **Target files:** `skills/ai-gouvernance-auditor/references/*`, `skills/ai-gouvernance-auditor/resources/*`
   - **Acceptance criteria:**
     - [x] `TASK-GOV-01.01`: EU/US/UK regulation reference, standards & frameworks, roles & oversight, controls checklist, strategy roadmap (all dated, advisory, ASCII-clean).
     - [x] `TASK-GOV-01.02`: `governance-audit-template.md` + `governance-controls.json` catalog.
 
-- [x] **`TASK-GOV-02` - `ai-gouvernance-auditer` `SKILL.md` & Progressive Disclosure**
+- [x] **`TASK-GOV-02` - `ai-gouvernance-auditor` `SKILL.md` & Progressive Disclosure**
   - **Priority:** HIGH
-  - **Target files:** `skills/ai-gouvernance-auditer/SKILL.md`
+  - **Target files:** `skills/ai-gouvernance-auditor/SKILL.md`
   - **Acceptance criteria:**
-    - [x] `TASK-GOV-02.01`: Concise `SKILL.md` (< 200L) with frontmatter `name: ai-gouvernance-auditer`, 3 modes, consultative rules (no score/certification), valid relative links.
+    - [x] `TASK-GOV-02.01`: Concise `SKILL.md` (< 200L) with frontmatter `name: ai-gouvernance-auditor`, 3 modes, consultative rules (no score/certification), valid relative links.
 
 - [x] **`TASK-GOV-03` - Deterministic Evidence Scanner & Unit Tests**
   - **Priority:** HIGH
-  - **Target files:** `skills/ai-gouvernance-auditer/scripts/governance_scan.py`, `skills/ai-gouvernance-auditer/evals/test_ai_governance_auditer.py`
+  - **Target files:** `skills/ai-gouvernance-auditor/scripts/governance_scan.py`, `skills/ai-gouvernance-auditor/evals/test_ai_governance_auditor.py`
   - **Acceptance criteria:**
     - [x] `TASK-GOV-03.01`: Pure-ASCII, zero-dependency fact-collector outputting JSON evidence (no scoring, no verdict).
     - [x] `TASK-GOV-03.02`: Unit tests cover evidence detection, empty repo, AI signals, and JSON CLI output.
 
 - [x] **`TASK-GOV-04` - Pack Integration, Sync & Guardrail Validation**
   - **Priority:** HIGH
-  - **Target files:** `README.md`, `AGENTS.md`, `pyproject.toml`, `.agents/skills/ai-gouvernance-auditer/`, `docs/TASKS.md`
+  - **Target files:** `README.md`, `AGENTS.md`, `pyproject.toml`, `.agents/skills/ai-gouvernance-auditor/`, `docs/TASKS.md`
   - **Acceptance criteria:**
     - [x] `TASK-GOV-04.01`: Sync to `.agents/skills/`, pass unit tests, `validate_pack.py`, `run_fullstack_eval.py`, `security_audit.py`, and `--sprint-gate`.
 
@@ -137,7 +138,7 @@
   - **Priority:** HIGH
   - **Target files:** `skills/ai-safety-auditor/SKILL.md`
   - **Acceptance criteria:**
-    - [x] `TASK-SAFETY-02.01`: Concise `SKILL.md` (< 200L) with 3 modes, evidence hierarchy, status/severity vocabulary, advisory outcomes, and handoff to `ai-gouvernance-auditer`.
+    - [x] `TASK-SAFETY-02.01`: Concise `SKILL.md` (< 200L) with 3 modes, evidence hierarchy, status/severity vocabulary, advisory outcomes, and handoff to `ai-gouvernance-auditor`.
 
 - [x] **`TASK-SAFETY-03` - Safety Evidence Scanner, Deterministic Evaluator & Unit Tests**
   - **Priority:** HIGH
@@ -146,9 +147,9 @@
     - [x] `TASK-SAFETY-03.01`: Pure-ASCII `safety_scan.py` (neutral evidence hints) and `safety_evaluate.py` (validated findings -> advisory outcome, no numeric score).
     - [x] `TASK-SAFETY-03.02`: Unit tests cover scanner evidence, evaluator outcomes, validation errors, and CLI.
 
-- [x] **`TASK-GOV-05` - `ai-gouvernance-auditer` AI Safety Domain & Reference Compatibility**
+- [x] **`TASK-GOV-05` - `ai-gouvernance-auditor` AI Safety Domain & Reference Compatibility**
   - **Priority:** HIGH
-  - **Target files:** `skills/ai-gouvernance-auditer/resources/governance-controls.json`, `skills/ai-gouvernance-auditer/references/04-controls-checklist.md`, `skills/ai-gouvernance-auditer/resources/governance-audit-template.md`, `skills/ai-gouvernance-auditer/SKILL.md`, `skills/ai-gouvernance-auditer/evals/test_ai_governance_auditer.py`, `.agents/skills/ai-gouvernance-auditer/`
+  - **Target files:** `skills/ai-gouvernance-auditor/resources/governance-controls.json`, `skills/ai-gouvernance-auditor/references/04-controls-checklist.md`, `skills/ai-gouvernance-auditor/resources/governance-audit-template.md`, `skills/ai-gouvernance-auditor/SKILL.md`, `skills/ai-gouvernance-auditor/evals/test_ai_governance_auditor.py`, `.agents/skills/ai-gouvernance-auditor/`
   - **Acceptance criteria:**
     - [x] `TASK-GOV-05.01`: Add `ai_safety` as 12th governance control domain and cross-reference `ai-safety-auditor` in the checklist/template/SKILL.md.
     - [x] `TASK-GOV-05.02`: Update governance tests and keep `validate_pack.py` green.
@@ -158,6 +159,16 @@
   - **Target files:** `README.md`, `AGENTS.md`, `pyproject.toml`, `.agents/skills/ai-safety-auditor/`, `docs/TASKS.md`
   - **Acceptance criteria:**
     - [x] `TASK-SAFETY-04.01`: Sync to `.agents/skills/`, pass all unit tests, `validate_pack.py`, `run_fullstack_eval.py`, `security_audit.py`, and `--sprint-gate`.
+
+---
+
+## Active Sprint 04: Skill Name Correction
+
+- [x] **`TASK-GOV-06` - Correct Governance Skill Name to `ai-gouvernance-auditor`**
+  - **Priority:** MEDIUM
+  - **Target files:** `skills/ai-gouvernance-auditor/*`, `.agents/skills/ai-gouvernance-auditor/*`, `skills/ai-safety-auditor/*`, `.agents/skills/ai-safety-auditor/*`, `README.md`, `AGENTS.md`, `pyproject.toml`, `docs/TASKS.md`
+  - **Acceptance criteria:**
+    - [x] `TASK-GOV-06.01`: Rename skill directory, test module, frontmatter `name`, catalog `skill_name`, scanner defaults, docs/tests, and `ai-safety-auditor` cross-references to `ai-gouvernance-auditor`; re-sync and keep all gates green.
 
 ---
 
@@ -174,5 +185,6 @@
 | 2026-12-22 | `TASK-AUDIT-05` | Per-check remediations, `audit_history.py` delta log & RSI Sprint backlog export | `skills/modern-web-audit-gate/resources/rubric.json`, `skills/modern-web-audit-gate/scripts/*`, `skills/modern-web-audit-gate/SKILL.md` |
 | 2026-12-22 | `TASK-GITHUB-01..04` | Skill #2 `repo-readiness` (12 Launch items, 5 non-blocking Extra Credit, 4 blocking Health Pillars, scanner, scorer, report & tests) | `skills/repo-readiness/*`, `.agents/skills/repo-readiness/*`, `README.md`, `pyproject.toml` |
 | 2026-12-22 | `TASK-EVAL-01` | Fix false positives in `evals/security_audit.py` (docstrings, skill `test_*.py`, `SUP-*` doc rows) & capitalize `[R-PAT-07]` | `evals/security_audit.py`, `.agents/rules/modules/pattern_recognition.md` |
-| 2026-12-22 | `TASK-GOV-01..04` | Skill #3 `ai-gouvernance-auditer` (EU/US/UK advisory references, 11 control domains, JSON catalog, report template, evidence scanner, tests) | `skills/ai-gouvernance-auditer/*`, `.agents/skills/ai-gouvernance-auditer/*`, `README.md`, `AGENTS.md`, `pyproject.toml` |
-| 2026-12-22 | `TASK-SAFETY-01..04`, `TASK-GOV-05` | Skill #4 `ai-safety-auditor` (8 safety domains / 38 checks from AI Safety Checklist, 4 references, rubric, report template, evidence scanner, deterministic evaluator, tests) + `ai_safety` 12th governance domain compatibility | `skills/ai-safety-auditor/*`, `skills/ai-gouvernance-auditer/*`, `.agents/skills/*`, `README.md`, `AGENTS.md`, `pyproject.toml` |
+| 2026-12-22 | `TASK-GOV-01..04` | Skill #3 `ai-gouvernance-auditor` (EU/US/UK advisory references, 11 control domains, JSON catalog, report template, evidence scanner, tests) | `skills/ai-gouvernance-auditor/*`, `.agents/skills/ai-gouvernance-auditor/*`, `README.md`, `AGENTS.md`, `pyproject.toml` |
+| 2026-12-22 | `TASK-SAFETY-01..04`, `TASK-GOV-05` | Skill #4 `ai-safety-auditor` (8 safety domains / 38 checks from AI Safety Checklist, 4 references, rubric, report template, evidence scanner, deterministic evaluator, tests) + `ai_safety` 12th governance domain compatibility | `skills/ai-safety-auditor/*`, `skills/ai-gouvernance-auditor/*`, `.agents/skills/*`, `README.md`, `AGENTS.md`, `pyproject.toml` |
+| 2026-12-22 | `TASK-GOV-06` | Corrected governance skill name to `ai-gouvernance-auditor` across skill dir, frontmatter, catalog, tests, sync, docs, and `ai-safety-auditor` cross-references | `skills/ai-gouvernance-auditor/*`, `.agents/skills/ai-gouvernance-auditor/*`, `skills/ai-safety-auditor/*`, `.agents/skills/ai-safety-auditor/*`, `README.md`, `AGENTS.md`, `pyproject.toml`, `docs/TASKS.md` |

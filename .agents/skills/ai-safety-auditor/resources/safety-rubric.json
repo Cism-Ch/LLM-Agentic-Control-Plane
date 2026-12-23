@@ -10,7 +10,7 @@
     "OWASP Top 10 for LLM Applications and OWASP GenAI Security guidance (orientation)",
     "MITRE ATLAS adversarial threat knowledge base (orientation)",
     "ISO/IEC 42001 and ISO/IEC 23894 safety and risk management concepts (orientation)",
-    "EU AI Act 2024/1689 safety and human oversight duties (orientation; see ai-gouvernance-auditer)"
+    "EU AI Act 2024/1689 safety and human oversight duties (orientation; see ai-gouvernance-auditor)"
   ],
   "statuses": ["PASS", "PARTIAL", "FAIL", "NOT_EVALUATED", "NOT_APPLICABLE"],
   "severities": ["critical", "high", "medium", "low"],

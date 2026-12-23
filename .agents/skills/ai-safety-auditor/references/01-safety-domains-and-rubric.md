@@ -182,5 +182,5 @@ Use this map in the report to show where a failure would occur in the real workf
 ## 5. Scope Boundaries
 
 - **In scope:** guardrails and behavior of AI agents, LLM applications, and automated workflows; safety evaluation evidence.
-- **Out of scope:** legal applicability mapping (use `ai-gouvernance-auditer`), repository/website audits (`modern-web-audit-gate`, `repo-readiness`), app security gates (`ship-integrity-gate`).
+- **Out of scope:** legal applicability mapping (use `ai-gouvernance-auditor`), repository/website audits (`modern-web-audit-gate`, `repo-readiness`), app security gates (`ship-integrity-gate`).
 - **High-stakes systems:** this rubric is a practical baseline, not exhaustive assurance for safety-critical or regulated systems. For those, require domain-specific safety cases, independent review, and applicable legal/regulatory analysis.

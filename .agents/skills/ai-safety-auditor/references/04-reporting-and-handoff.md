@@ -10,7 +10,7 @@
 2. **Record** findings in a findings JSON using check ids from [safety-rubric.json](../resources/safety-rubric.json).
 3. **Evaluate** with [safety_evaluate.py](../scripts/safety_evaluate.py) to obtain one advisory outcome and priority actions.
 4. **Write** the report using [safety-audit-template.md](../resources/safety-audit-template.md).
-5. **Hand off** safety status to governance through the `ai_safety` domain of `ai-gouvernance-auditer`.
+5. **Hand off** safety status to governance through the `ai_safety` domain of `ai-gouvernance-auditor`.
 
 Do not skip step 2: the report must stay traceable to per-check findings and evidence. Do not hand-edit an outcome without updating findings.
 
@@ -50,12 +50,12 @@ Use [safety-audit-template.md](../resources/safety-audit-template.md). Minimum s
 
 ---
 
-## 4. Handoff to `ai-gouvernance-auditer`
+## 4. Handoff to `ai-gouvernance-auditor`
 
 The two skills are independent but designed to connect:
 
 - `ai-safety-auditor` answers: **does the agent behave safely under normal, error, and adversarial conditions, and are guardrails operating?**
-- `ai-gouvernance-auditer` answers: **which EU/US/UK obligations apply, who is accountable, which governance controls exist, and what roadmap should the organization follow?**
+- `ai-gouvernance-auditor` answers: **which EU/US/UK obligations apply, who is accountable, which governance controls exist, and what roadmap should the organization follow?**
 
 Handoff format (copy into the governance audit's `ai_safety` row and Branch Observations):
 
@@ -86,7 +86,7 @@ Rules for the handoff:
 
 - **Critical failure:** lead with a stop-and-escalate recommendation. Suggest immediate containment (pause agent, revoke tokens, disable risky tools, preserve logs) and name the accountable owner.
 - **Suspected real-world harm or incident:** advise activating the incident response process and preserving evidence; do not investigate with production secrets or live harmful content.
-- **Legal or regulatory question:** route to `ai-gouvernance-auditer` and qualified counsel; do not answer legal applicability inside the safety report.
+- **Legal or regulatory question:** route to `ai-gouvernance-auditor` and qualified counsel; do not answer legal applicability inside the safety report.
 - **Insufficient evidence on critical/high checks:** state clearly that safety is unproven; avoid reassuring language.
 
 ---

@@ -8,7 +8,7 @@ description: >-
   guardrails, fallback fail-safes, review/testing, and adversarial behavior.
   Scans repository evidence, validates per-check findings, produces an
   advisory outcome and priority actions, and hands off to
-  ai-gouvernance-auditer. Use when the user asks for an AI agent safety audit,
+  ai-gouvernance-auditor. Use when the user asks for an AI agent safety audit,
   guardrail review, red-team readiness check, or safety evaluation.
 ---
 
@@ -20,14 +20,14 @@ Evidence-based safety evaluation companion for AI agents, LLM applications, and 
 2. Does the agent behave safely under error, uncertainty, and adversarial attempts?
 3. What is the advisory safety outcome and which actions come first?
 
-> **Advisory only.** This skill produces findings and an advisory outcome; it does not issue a certification, a numeric safety score, or legal advice. The accountable human makes the final decision. For legal/governance applicability, use `ai-gouvernance-auditer`.
+> **Advisory only.** This skill produces findings and an advisory outcome; it does not issue a certification, a numeric safety score, or legal advice. The accountable human makes the final decision. For legal/governance applicability, use `ai-gouvernance-auditor`.
 
 ---
 
 ## 1. Scope & Guardrails
 
 - **In scope:** safety guardrails and behavior of AI agents and LLM workflows - permissions, human approval, logging, rate limits, data access, fallback/fail-safes, continuous review/testing, adversarial behavior.
-- **Out of scope:** legal applicability mapping (`ai-gouvernance-auditer`), website auditing (`modern-web-audit-gate`), launch readiness (`repo-readiness`), app security gates (`ship-integrity-gate`).
+- **Out of scope:** legal applicability mapping (`ai-gouvernance-auditor`), website auditing (`modern-web-audit-gate`), launch readiness (`repo-readiness`), app security gates (`ship-integrity-gate`).
 - **Status vocabulary:** `PASS`, `PARTIAL`, `FAIL`, `NOT_EVALUATED`, `NOT_APPLICABLE`.
 - **Severity vocabulary:** `critical`, `high`, `medium`, `low` (fixed per check in the rubric).
 - **Advisory outcomes:** `SAFE_TO_PROCEED`, `PROCEED_WITH_CONDITIONS`, `INSUFFICIENT_EVIDENCE`, `REMEDIATE_BEFORE_PRODUCTION`, `STOP_AND_ESCALATE`.
@@ -110,5 +110,5 @@ Map findings to these stages in the report so readers see where harm could occur
 2. **Findings by domain** for 8 domains / 38 checks with status, severity, evidence, notes.
 3. **Adversarial/behavioral test log** and safe-workflow control map.
 4. **Evaluator output:** advisory outcome, rationale, priority actions, unevaluated critical/high checks.
-5. **Governance handoff** to `ai-gouvernance-auditer` using its `ai_safety` control domain (see [04-reporting-and-handoff.md](./references/04-reporting-and-handoff.md)).
+5. **Governance handoff** to `ai-gouvernance-auditor` using its `ai_safety` control domain (see [04-reporting-and-handoff.md](./references/04-reporting-and-handoff.md)).
 6. **Open questions and disclaimer.**

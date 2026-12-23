@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unit tests for ai-gouvernance-auditer catalog, scanner, and advisory output (pure ASCII)."""
+"""Unit tests for ai-gouvernance-auditor catalog, scanner, and advisory output (pure ASCII)."""
 
 import json
 import re
@@ -25,7 +25,7 @@ class TestAiGouvernanceAuditer(unittest.TestCase):
         cls.catalog = governance_scan.load_catalog()
 
     def test_catalog_is_advisory_and_structured(self) -> None:
-        self.assertEqual(self.catalog["skill_name"], "ai-gouvernance-auditer")
+        self.assertEqual(self.catalog["skill_name"], "ai-gouvernance-auditor")
         self.assertTrue(self.catalog["advisory_only"])
         self.assertEqual(self.catalog["jurisdictions"], ["EU", "US", "UK"])
         self.assertEqual(
@@ -64,7 +64,7 @@ class TestAiGouvernanceAuditer(unittest.TestCase):
         self.assertTrue(text.startswith("---"))
         fm_end = text.find("---", 3)
         frontmatter = text[3:fm_end]
-        self.assertIn("name: ai-gouvernance-auditer", frontmatter)
+        self.assertIn("name: ai-gouvernance-auditor", frontmatter)
         self.assertIn("description:", frontmatter)
         for match in re.finditer(r"\[[^\]]+\]\((\./[^)]+)\)", text):
             rel = match.group(1)
@@ -140,7 +140,7 @@ class TestAiGouvernanceAuditer(unittest.TestCase):
             self.assertEqual(res.returncode, 0, res.stderr)
             self.assertTrue(out.exists())
             payload = json.loads(out.read_text(encoding="utf-8"))
-            self.assertEqual(payload["skill"], "ai-gouvernance-auditer")
+            self.assertEqual(payload["skill"], "ai-gouvernance-auditor")
             self.assertIn("inventory", payload["summary"]["domains_with_evidence"])
             self.assertIn("anthropic", payload["summary"]["ai_signals_found"])
 

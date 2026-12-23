@@ -160,6 +160,6 @@ Notes:
 | LLM application threats | OWASP Top 10 for LLM Applications |
 | Adversarial techniques | MITRE ATLAS |
 | AI management and risk | ISO/IEC 42001 and ISO/IEC 23894 (verify current editions) |
-| Legal and oversight duties | EU AI Act and UK/US context via `ai-gouvernance-auditer` |
+| Legal and oversight duties | EU AI Act and UK/US context via `ai-gouvernance-auditor` |
 
 Do not invent clause numbers or claim certification from alignment.

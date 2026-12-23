@@ -200,7 +200,7 @@ Caveat: the outcome is advisory and based on the evidence and tests listed in th
 - Tests not performed / limitations:
 ```
 
-Next step: feed this handoff into `ai-gouvernance-auditer` (control domain `ai_safety`) for legal applicability, accountability, and roadmap sequencing.
+Next step: feed this handoff into `ai-gouvernance-auditor` (control domain `ai_safety`) for legal applicability, accountability, and roadmap sequencing.
 
 ---
 

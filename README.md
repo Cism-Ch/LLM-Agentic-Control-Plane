@@ -18,7 +18,7 @@ Cism-AI-Skill-Pack/
 ├── skills/                           # Modular Pack Registry (1 directory = 1 skill)
 │   ├── modern-web-audit-gate/        # Skill #1: Comprehensive 10-Area Website Audit
 │   ├── repo-readiness/               # Skill #2: Pre-Push & GitHub Launch Readiness Gate
-│   ├── ai-gouvernance-auditer/       # Skill #3: Consultative Multi-Jurisdiction AI Governance Audit
+│   ├── ai-gouvernance-auditor/       # Skill #3: Consultative Multi-Jurisdiction AI Governance Audit
 │   └── ai-safety-auditor/            # Skill #4: Independent Evidence-Based AI Safety Evaluation (advisory)
 ├── scripts/                          # Pack-level tooling (modular skill sync)
 ├── docs/                             # SSOT task tracking (TASKS.md)
@@ -31,7 +31,7 @@ Cism-AI-Skill-Pack/
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | `modern-web-audit-gate` | [skills/modern-web-audit-gate](skills/modern-web-audit-gate/SKILL.md) | Ready (v1.1.0) | 10-area website audit framework (60 checks, 0-100 health score, delta history, RSI Sprint backlog). |
 | 2 | `repo-readiness` | [skills/repo-readiness](skills/repo-readiness/SKILL.md) | Ready (v1.0.0) | Pre-push & GitHub launch readiness audit (12 Launch items, 5 non-blocking Extra Credit, 4 blocking Health Pillars). |
-| 3 | `ai-gouvernance-auditer` | [skills/ai-gouvernance-auditer](skills/ai-gouvernance-auditer/SKILL.md) | Ready (v1.0.0) | Consultative multi-jurisdiction AI governance audit (EU/US/UK laws, standards, roles, 12 control domains incl. AI safety handoff, evidence scanner, strategy roadmap - advisory only). |
+| 3 | `ai-gouvernance-auditor` | [skills/ai-gouvernance-auditor](skills/ai-gouvernance-auditor/SKILL.md) | Ready (v1.0.0) | Consultative multi-jurisdiction AI governance audit (EU/US/UK laws, standards, roles, 12 control domains incl. AI safety handoff, evidence scanner, strategy roadmap - advisory only). |
 | 4 | `ai-safety-auditor` | [skills/ai-safety-auditor](skills/ai-safety-auditor/SKILL.md) | Ready (v1.0.0) | Independent advisory AI safety evaluation: 8 safety domains / 38 checks from the AI Safety Checklist (permissions, human-in-the-loop, audit logs, rate limits, data guardrails, fallback/fail-safes, review/testing, adversarial behavior), evidence scanner, deterministic findings evaluator, outcome + priority actions, governance handoff. |
 
 ## Root Governance Skills Installed

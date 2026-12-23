@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic governance evidence collector for ai-gouvernance-auditer (pure ASCII).
+"""Deterministic governance evidence collector for ai-gouvernance-auditor (pure ASCII).
 
 Collects neutral evidence hints from a repository (artifact paths and AI
 library signals). It never scores, ranks, or issues a compliance verdict.
@@ -151,7 +151,7 @@ def scan_repository(
     signals_found = sorted({item["signal"] for item in ai_signals})
 
     return {
-        "skill": catalog.get("skill_name", "ai-gouvernance-auditer"),
+        "skill": catalog.get("skill_name", "ai-gouvernance-auditor"),
         "mode": "evidence-only",
         "advisory_only": True,
         "reference_date": catalog.get("reference_date", "2026-12"),

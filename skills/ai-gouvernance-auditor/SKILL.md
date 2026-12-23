@@ -1,5 +1,5 @@
 ---
-name: ai-gouvernance-auditer
+name: ai-gouvernance-auditor
 description: >-
   Consultative, multi-jurisdiction AI governance audit for projects and AI
   systems (EU, US, UK). Maps applicable laws, standards, roles, and controls,
