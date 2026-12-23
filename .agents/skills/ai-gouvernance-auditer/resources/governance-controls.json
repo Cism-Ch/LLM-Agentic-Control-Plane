@@ -307,6 +307,37 @@
         "rollback plan"
       ],
       "references": ["NIST AI RMF", "ISO/IEC 42001 operational control", "ISO/IEC 27001 change management"]
+    },
+    {
+      "id": "ai_safety",
+      "name": "AI Safety Assessment and Guardrails",
+      "purpose": "Evaluate agent and LLM safety behavior and guardrails; record the advisory outcome and open actions from ai-safety-auditor.",
+      "scan_patterns": [
+        "ai-safety", "ai_safety", "safety-case", "safety_case", "safety-audit",
+        "safety_audit", "safety-eval", "safety_eval", "safety-rubric",
+        "safety_rubric", "guardrail", "kill-switch", "kill_switch",
+        "prompt-injection", "prompt_injection", "jailbreak", "red-team",
+        "red_team", "hitl"
+      ],
+      "questions": [
+        "Has the AI agent or LLM application been evaluated with the companion ai-safety-auditor skill (8 safety domains, 38 checks)?",
+        "Were permissions, human approval, logging, rate limits, data guardrails, fail-safes, and adversarial behavior tested with evidence?",
+        "What is the recorded advisory safety outcome, and are critical/high failures or unevaluated checks tracked with owners and dates?",
+        "Are safety assessments repeated on schedule and after changes to model, prompts, tools, permissions, or data?",
+        "Is there a named owner accountable for guardrail performance and human oversight of agent actions?"
+      ],
+      "evidence_hints": [
+        "safety audit report and safety-evaluation.json (advisory outcome, findings, priority actions)",
+        "safety-scan.json evidence clues and test logs",
+        "guardrail configuration and kill-switch drill record",
+        "safety findings tracked to closure and governance roadmap link"
+      ],
+      "references": [
+        "Companion skill: ai-safety-auditor (8 domains / 38 checks, safety-rubric.json, safety_scan.py, safety_evaluate.py)",
+        "AI Safety Checklist - Guardrails for Safe, Reliable & Compliant AI Automations",
+        "NIST AI RMF and NIST AI 600-1",
+        "OWASP Top 10 for LLM Applications and MITRE ATLAS"
+      ]
     }
   ]
 }

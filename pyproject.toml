@@ -3,4 +3,5 @@ extraPaths = [
   "skills/modern-web-audit-gate/scripts",
   "skills/repo-readiness/scripts",
   "skills/ai-gouvernance-auditer/scripts",
+  "skills/ai-safety-auditor/scripts",
 ]

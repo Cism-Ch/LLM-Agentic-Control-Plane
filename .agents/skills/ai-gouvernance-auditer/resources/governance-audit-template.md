@@ -66,6 +66,7 @@ Notes:
 | Third-party and vendor management | | | | |
 | Policies, training, and governance cadence | | | | |
 | Change management and evaluation | | | | |
+| AI safety assessment and guardrails (handoff from `ai-safety-auditor`) | | | | |
 
 Rule reminder: document presence is not proof of effective operation; use `TO_VERIFY` when effectiveness is unconfirmed.
 
@@ -93,6 +94,13 @@ Rule reminder: document presence is not proof of effective operation; use `TO_VE
 - Strengths observed:
 - Gaps and their practical impact:
 - Quick wins:
+
+### 5.5 AI Safety Handoff (from independent `ai-safety-auditor` skill)
+- Evaluation date and system / model version:
+- Advisory safety outcome (`SAFE_TO_PROCEED` / `PROCEED_WITH_CONDITIONS` / `INSUFFICIENT_EVIDENCE` / `REMEDIATE_BEFORE_PRODUCTION` / `STOP_AND_ESCALATE`):
+- Critical/high failed checks and unevaluated checks:
+- Open safety actions (owner, due date) and evidence files (`safety-scan.json`, `safety-findings.json`, `safety-evaluation.json`):
+- Governance observation for `ai_safety` (`PRESENT` / `ABSENT` / `TO_VERIFY` / `NOT_APPLICABLE`):
 
 ---
 

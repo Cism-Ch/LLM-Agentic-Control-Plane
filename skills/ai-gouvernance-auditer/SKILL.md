@@ -29,6 +29,7 @@ Advisory audit and strategy companion for AI governance in a project. It answers
 - **No fabrication:** cite the inspected file path or command output for every observation. If evidence cannot be inspected, mark `TO_VERIFY`.
 - **Reference snapshot:** `2026-12`. Regulations and guidance evolve: attach a "verify against official source" note to every applicability finding.
 - **Boundaries:** use `ship-integrity-gate` for security/performance gates, `modern-web-audit-gate` for website audits, and `repo-readiness` for GitHub launch readiness. This skill does not replace them.
+- **Companion safety skill:** technical safety evaluation of agents/LLM applications (guardrails, adversarial behavior, fail-safes) belongs to the independent `ai-safety-auditor` skill. Record its handoff in the `ai_safety` control domain and carry critical/high findings into the governance roadmap.
 
 ---
 

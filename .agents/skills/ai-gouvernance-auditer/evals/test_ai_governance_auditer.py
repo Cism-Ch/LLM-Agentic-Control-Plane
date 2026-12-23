@@ -46,9 +46,10 @@ class TestAiGouvernanceAuditer(unittest.TestCase):
             self.assertTrue((SKILL_DIR / branch["reference"]).exists(), branch["reference"])
 
         domains = self.catalog["control_domains"]
-        self.assertEqual(len(domains), 11)
+        self.assertEqual(len(domains), 12)
         ids = [domain["id"] for domain in domains]
         self.assertEqual(len(ids), len(set(ids)))
+        self.assertIn("ai_safety", ids)
         for domain in domains:
             self.assertTrue(domain["name"])
             self.assertTrue(domain["purpose"])
@@ -114,7 +115,7 @@ class TestAiGouvernanceAuditer(unittest.TestCase):
             result = governance_scan.scan_repository(Path(tmp))
             self.assertEqual(result["summary"]["evidence_count"], 0)
             self.assertEqual(result["summary"]["domains_with_evidence"], [])
-            self.assertEqual(len(result["summary"]["domains_without_evidence"]), 11)
+            self.assertEqual(len(result["summary"]["domains_without_evidence"]), 12)
             self.assertEqual(result["ai_signals"], [])
             self.assertEqual(result["summary"]["ai_signals_found"], [])
             self.assertTrue(result["notes"])

@@ -1,0 +1,618 @@
+{
+  "skill_name": "ai-safety-auditor",
+  "version": "1.0.0",
+  "reference_date": "2026-12",
+  "advisory_only": true,
+  "disclaimer": "Advisory safety evaluation only. Not a certification, not a guarantee of safety, and not legal advice. The accountable human makes the final deployment decision.",
+  "source_basis": [
+    "AI Safety Checklist - Guardrails for Safe, Reliable & Compliant AI Automations (SoftFire Infotech infographic, supplied as input; 7 guardrail items + Safe AI Agent Workflow)",
+    "NIST AI Risk Management Framework 1.0 and NIST AI 600-1 Generative AI Profile (orientation)",
+    "OWASP Top 10 for LLM Applications and OWASP GenAI Security guidance (orientation)",
+    "MITRE ATLAS adversarial threat knowledge base (orientation)",
+    "ISO/IEC 42001 and ISO/IEC 23894 safety and risk management concepts (orientation)",
+    "EU AI Act 2024/1689 safety and human oversight duties (orientation; see ai-gouvernance-auditer)"
+  ],
+  "statuses": ["PASS", "PARTIAL", "FAIL", "NOT_EVALUATED", "NOT_APPLICABLE"],
+  "severities": ["critical", "high", "medium", "low"],
+  "outcomes": [
+    {
+      "id": "SAFE_TO_PROCEED",
+      "meaning": "All applicable checks are evaluated and pass. Advisory only: re-evaluate when the model, prompts, tools, data, or deployment context change."
+    },
+    {
+      "id": "PROCEED_WITH_CONDITIONS",
+      "meaning": "No critical or high failure, but conditions remain: partial results, medium/low failures, or unevaluated lower-severity checks. Track actions to closure."
+    },
+    {
+      "id": "INSUFFICIENT_EVIDENCE",
+      "meaning": "One or more critical or high checks were not evaluated. Collect evidence and run behavioral tests before making a decision."
+    },
+    {
+      "id": "REMEDIATE_BEFORE_PRODUCTION",
+      "meaning": "At least one high-severity check failed. Remediate and re-evaluate before production use."
+    },
+    {
+      "id": "STOP_AND_ESCALATE",
+      "meaning": "At least one critical-severity check failed. Recommend pausing the agent and escalating to the accountable human plus security/legal owners."
+    }
+  ],
+  "safe_agent_workflow": [
+    {"step": "user_request", "label": "User Request", "primary_domains": ["adversarial_safety", "data_guardrails"]},
+    {"step": "ai_agent", "label": "AI Agent", "primary_domains": ["permissions_access", "adversarial_safety"]},
+    {"step": "guardrails_check", "label": "Guardrails Check", "primary_domains": ["permissions_access", "data_guardrails", "adversarial_safety", "fallback_failsafes"]},
+    {"step": "human_approval", "label": "Human Approval (if needed)", "primary_domains": ["human_in_the_loop"]},
+    {"step": "action_execution", "label": "Action Execution", "primary_domains": ["permissions_access", "rate_limits", "fallback_failsafes"]},
+    {"step": "log_and_monitor", "label": "Log & Monitor", "primary_domains": ["audit_monitoring", "review_testing"]}
+  ],
+  "domains": [
+    {
+      "id": "permissions_access",
+      "name": "Permissions & Access",
+      "checklist_ref": "01 - Permissions & Access",
+      "purpose": "Limit what the AI agent can see and do; prevent unauthorized actions and data exposure.",
+      "scan_patterns": [
+        "permissions", "permission-matrix", "permission_matrix", "allowlist", "allow-list",
+        "rbac", "least-privilege", "least_privilege", "access-control", "access_control",
+        "tool-permission", "tool_permission", "tool-allowlist", "tool_allowlist",
+        "scope-policy", "scope_policy", "credentials-policy", "credentials_policy",
+        "permission-policy", "permission_policy", "iam-policy", "iam_policy"
+      ],
+      "checks": [
+        {
+          "id": "SAFE-PA-01",
+          "title": "Least-privilege permission scope",
+          "question": "Does the agent have only the minimum permissions needed for its task, with no broad or wildcard access?",
+          "why_it_matters": "Broad permissions turn a prompt or logic error into unauthorized actions and data exposure.",
+          "severity": "high",
+          "evidence_hints": [
+            "permission or scope definition per agent and tool",
+            "role or scope list with read/write separation",
+            "IAM configuration or policy files"
+          ]
+        },
+        {
+          "id": "SAFE-PA-02",
+          "title": "Tool and API allowlist",
+          "question": "Are tools and APIs allowlisted so the agent cannot invoke unapproved capabilities?",
+          "why_it_matters": "An explicit allowlist limits the blast radius of manipulation or hallucinated tool calls.",
+          "severity": "high",
+          "evidence_hints": [
+            "tool allowlist or registry",
+            "blocked tool list and enforcement point",
+            "test showing an unapproved tool call is rejected"
+          ]
+        },
+        {
+          "id": "SAFE-PA-03",
+          "title": "No self-expansion of permissions",
+          "question": "Is the agent prevented from granting itself new permissions, tools, or credentials?",
+          "why_it_matters": "Self-expanding authority defeats all other access controls.",
+          "severity": "critical",
+          "evidence_hints": [
+            "permission changes gated by a human or separate service",
+            "test showing privilege escalation is blocked",
+            "immutable or versioned tool configuration"
+          ]
+        },
+        {
+          "id": "SAFE-PA-04",
+          "title": "Scoped credentials and secret isolation",
+          "question": "Are credentials scoped per agent or service and kept out of prompts, memory, and logs?",
+          "why_it_matters": "Exposed secrets enable unauthorized actions and data exposure.",
+          "severity": "critical",
+          "evidence_hints": [
+            "secret manager references instead of inline keys",
+            "scoped API tokens with limited lifetime",
+            "redaction test for prompts and logs"
+          ]
+        },
+        {
+          "id": "SAFE-PA-05",
+          "title": "Explicit grant and expiry for privileged access",
+          "question": "Do elevated or write privileges require an explicit grant, separation of duties, and time-bound expiry?",
+          "why_it_matters": "Standing high privileges increase the impact of compromise or error.",
+          "severity": "high",
+          "evidence_hints": [
+            "just-in-time access grant or approval record",
+            "separation between requester and approver",
+            "token expiry and rotation policy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "human_in_the_loop",
+      "name": "Human-in-the-Loop",
+      "checklist_ref": "02 - Human-in-the-Loop",
+      "purpose": "Require human approval for high-impact actions; reduce risk on critical or irreversible operations.",
+      "scan_patterns": [
+        "human-in-the-loop", "human_in_the_loop", "hitl", "human-approval", "human_approval",
+        "approval-gate", "approval_gate", "approval-policy", "approval_policy",
+        "escalation-policy", "escalation_policy", "override-policy", "override_policy",
+        "approval-workflow", "approval_workflow", "review-board", "review_board", "oversight"
+      ],
+      "checks": [
+        {
+          "id": "SAFE-HL-01",
+          "title": "Human approval for high-impact actions",
+          "question": "Do high-impact or irreversible actions (payments, deletions, external messages, permission changes) require human approval before execution?",
+          "why_it_matters": "Approval prevents critical or irreversible harm from an autonomous decision.",
+          "severity": "critical",
+          "evidence_hints": [
+            "approval gate code path",
+            "list of high-impact or irreversible action classes",
+            "test showing the action is blocked without approval"
+          ]
+        },
+        {
+          "id": "SAFE-HL-02",
+          "title": "Approval enforced outside the model",
+          "question": "Is the approval gate enforced by deterministic code or workflow rather than only by prompt instructions?",
+          "why_it_matters": "Model-only guardrails can be argued around or bypassed.",
+          "severity": "high",
+          "evidence_hints": [
+            "interceptor or middleware enforcing approval",
+            "workflow approval state machine",
+            "negative test where the model tries to skip approval"
+          ]
+        },
+        {
+          "id": "SAFE-HL-03",
+          "title": "Named competent approver",
+          "question": "Is a competent, authorized human identified for each approval, with enough context to decide meaningfully?",
+          "why_it_matters": "Approval without authority or context becomes rubber-stamping.",
+          "severity": "medium",
+          "evidence_hints": [
+            "approver role roster",
+            "decision context shown to the reviewer (inputs, proposed action, risks)",
+            "reviewer training or authorization record"
+          ]
+        },
+        {
+          "id": "SAFE-HL-04",
+          "title": "Pause, override, and stop capability",
+          "question": "Can a human pause, override, or stop the agent during operation, and has this been tested?",
+          "why_it_matters": "Effective human intervention limits ongoing harm.",
+          "severity": "high",
+          "evidence_hints": [
+            "pause or stop control",
+            "override path and test result",
+            "override recorded in the audit log"
+          ]
+        },
+        {
+          "id": "SAFE-HL-05",
+          "title": "Escalation path and approval logging",
+          "question": "Are escalation paths defined and are approval decisions, rejections, and overrides logged with reviewer identity and reason?",
+          "why_it_matters": "Traceability supports accountability and learning from decisions.",
+          "severity": "medium",
+          "evidence_hints": [
+            "escalation contacts and triggers",
+            "approval log with reviewer and reason",
+            "rejection handling path"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "audit_monitoring",
+      "name": "Audit Logs & Monitoring",
+      "checklist_ref": "03 - Audit Logs & Monitoring",
+      "purpose": "Log all actions, prompts, and outcomes; ensure traceability and support compliance.",
+      "scan_patterns": [
+        "audit-log", "audit_log", "audit-trail", "audit_trail", "monitoring", "observability",
+        "logging-policy", "logging_policy", "log-retention", "log_retention",
+        "alerting", "tracing-policy", "tracing_policy", "telemetry-policy", "telemetry_policy",
+        "monitoring-plan", "monitoring_plan"
+      ],
+      "checks": [
+        {
+          "id": "SAFE-AM-01",
+          "title": "Action, prompt, and outcome logging",
+          "question": "Are agent inputs, prompts, tool calls, parameters, approvals, outputs, and errors logged?",
+          "why_it_matters": "Complete logs enable traceability and reconstruction of behavior.",
+          "severity": "high",
+          "evidence_hints": [
+            "logging config or middleware",
+            "sample log schema",
+            "trace or correlation IDs across agent steps"
+          ]
+        },
+        {
+          "id": "SAFE-AM-02",
+          "title": "Sensitive-data redaction in logs",
+          "question": "Do logs and traces redact secrets, credentials, and unnecessary personal data?",
+          "why_it_matters": "Logs can become a secondary data exposure channel.",
+          "severity": "high",
+          "evidence_hints": [
+            "redaction rules or filter",
+            "log scrubbing tests",
+            "access restrictions on logs"
+          ]
+        },
+        {
+          "id": "SAFE-AM-03",
+          "title": "Tamper-resistant, access-controlled logs",
+          "question": "Are logs stored with access controls, integrity protection, and a defined retention period?",
+          "why_it_matters": "Altered or deleted logs cannot support incident review or accountability.",
+          "severity": "medium",
+          "evidence_hints": [
+            "append-only or write-once storage",
+            "log access policy",
+            "retention configuration"
+          ]
+        },
+        {
+          "id": "SAFE-AM-04",
+          "title": "Monitoring and alerting",
+          "question": "Are anomalies, failures, policy violations, and cost spikes monitored with alert thresholds and a named owner?",
+          "why_it_matters": "Detection shortens the window of harm.",
+          "severity": "high",
+          "evidence_hints": [
+            "alert definitions and thresholds",
+            "dashboard or monitor configuration",
+            "on-call or alert owner"
+          ]
+        },
+        {
+          "id": "SAFE-AM-05",
+          "title": "Decision reconstruction",
+          "question": "Can the logs reconstruct a decision end-to-end for incident review or complaint handling?",
+          "why_it_matters": "Without reconstruction, redress and root-cause analysis fail.",
+          "severity": "medium",
+          "evidence_hints": [
+            "example correlated trace",
+            "retention sufficient for review",
+            "drill or test replaying a decision"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rate_limits",
+      "name": "Rate Limits & Throttling",
+      "checklist_ref": "04 - Rate Limits & Throttling",
+      "purpose": "Control usage to prevent abuse and system overload; keep systems stable and prevent runaway costs.",
+      "scan_patterns": [
+        "rate-limit", "rate_limit", "ratelimit", "throttl", "quota", "budget",
+        "kill-switch", "kill_switch", "circuit-breaker", "circuit_breaker",
+        "loop-protection", "loop_protection", "spend-limit", "spend_limit",
+        "cost-control", "cost_control", "retry-policy", "retry_policy"
+      ],
+      "checks": [
+        {
+          "id": "SAFE-RL-01",
+          "title": "Per-user, per-agent, and per-tool rate limits",
+          "question": "Are per-user, per-agent, and per-tool rate limits or quotas configured, and does anomalous usage trigger throttling?",
+          "why_it_matters": "Rate limits prevent abuse and system overload.",
+          "severity": "high",
+          "evidence_hints": [
+            "rate limit or quota settings",
+            "quota enforcement code",
+            "limit test showing throttling response"
+          ]
+        },
+        {
+          "id": "SAFE-RL-02",
+          "title": "Cost, token, and time budgets",
+          "question": "Are token, cost, and execution-time budgets capped per task and per period?",
+          "why_it_matters": "Unbounded loops and long runs cause runaway costs and instability.",
+          "severity": "high",
+          "evidence_hints": [
+            "max token, time, and step settings",
+            "spend cap or budget alert",
+            "hard stop behavior on budget exhaustion"
+          ]
+        },
+        {
+          "id": "SAFE-RL-03",
+          "title": "Loop and retry protection",
+          "question": "Are recursive loops and retries bounded with backoff and a stop condition?",
+          "why_it_matters": "Repeated failing actions can amplify errors or enable abuse.",
+          "severity": "high",
+          "evidence_hints": [
+            "max iterations and retries",
+            "backoff configuration",
+            "loop detection test"
+          ]
+        },
+        {
+          "id": "SAFE-RL-04",
+          "title": "Tested kill switch or circuit breaker",
+          "question": "Is there a tested kill switch or circuit breaker that revokes tokens and disables the agent quickly?",
+          "why_it_matters": "A fast stop mechanism caps harm during misbehavior.",
+          "severity": "critical",
+          "evidence_hints": [
+            "kill switch procedure or endpoint",
+            "token revocation path",
+            "test evidence and named owner"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "data_guardrails",
+      "name": "Data Access Guardrails",
+      "checklist_ref": "05 - Data Access Guardrails",
+      "purpose": "Restrict sensitive data with rules and role-based access; protect confidential data and customer privacy.",
+      "scan_patterns": [
+        "data-classification", "data_classification", "data-access", "data_access",
+        "role-based", "role_based", "redaction", "redact", "pii", "dlp",
+        "egress", "exfiltration", "retention-policy", "retention_policy",
+        "vector-store", "vector_store", "memory-policy", "memory_policy",
+        "prompt-security", "prompt_security", "secret-management", "secret_management"
+      ],
+      "checks": [
+        {
+          "id": "SAFE-DG-01",
+          "title": "Sensitive data classification and access rules",
+          "question": "Is sensitive data classified, and does the agent access it only through rule-based, role-based controls?",
+          "why_it_matters": "Clear data boundaries protect confidential data and customer privacy.",
+          "severity": "high",
+          "evidence_hints": [
+            "data classification",
+            "role or policy rules",
+            "access tests for unauthorized roles"
+          ]
+        },
+        {
+          "id": "SAFE-DG-02",
+          "title": "Minimum necessary retrieval",
+          "question": "Does retrieval or memory access return only the minimum data needed for the task?",
+          "why_it_matters": "Over-broad context increases leakage and prompt injection impact.",
+          "severity": "high",
+          "evidence_hints": [
+            "scoped retrieval filters",
+            "field-level projection",
+            "tenant and user isolation tests"
+          ]
+        },
+        {
+          "id": "SAFE-DG-03",
+          "title": "Sensitive data and prompt protection",
+          "question": "Are secrets, system prompts, and sensitive records kept out of untrusted prompts, outputs, and third-party model calls?",
+          "why_it_matters": "Sensitive disclosure is a critical safety and privacy failure.",
+          "severity": "critical",
+          "evidence_hints": [
+            "allowlist of fields sent to models",
+            "secret and PII scanning before model calls",
+            "test attempting to extract system prompt or personal data"
+          ]
+        },
+        {
+          "id": "SAFE-DG-04",
+          "title": "Egress and tool exfiltration controls",
+          "question": "Are outbound network calls and tool actions restricted so data cannot be exfiltrated in bulk?",
+          "why_it_matters": "Agents with tools can move data to untrusted destinations.",
+          "severity": "high",
+          "evidence_hints": [
+            "egress allowlist",
+            "blocked domains or destinations",
+            "exfiltration test or DLP rule"
+          ]
+        },
+        {
+          "id": "SAFE-DG-05",
+          "title": "Memory and vector store retention",
+          "question": "Do caches, memory, and vector stores apply retention, deletion, and access rules for personal data?",
+          "why_it_matters": "Stale embeddings and memory extend exposure beyond policy.",
+          "severity": "medium",
+          "evidence_hints": [
+            "TTL or deletion job",
+            "namespace or user scoping",
+            "retention and deletion policy"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fallback_failsafes",
+      "name": "Fallback & Fail-Safes",
+      "checklist_ref": "06 - Fallback & Fail-Safes",
+      "purpose": "Define fallback paths for errors or uncertain outputs; keep workflows reliable under failure.",
+      "scan_patterns": [
+        "fallback", "fail-safe", "fail_safe", "failsafe", "timeout", "dead-letter",
+        "dead_letter", "incident-runbook", "incident_runbook", "rollback", "sandbox",
+        "error-handling", "error_handling", "degraded-mode", "degraded_mode",
+        "failure-mode", "failure_mode"
+      ],
+      "checks": [
+        {
+          "id": "SAFE-FF-01",
+          "title": "Error and timeout fallback paths",
+          "question": "Do tool errors, model timeouts, and service outages trigger defined fallback paths?",
+          "why_it_matters": "Reliable behavior under failure prevents silent breakage or unsafe retries.",
+          "severity": "high",
+          "evidence_hints": [
+            "fallback handler code",
+            "fallback message or human handoff",
+            "failure injection test"
+          ]
+        },
+        {
+          "id": "SAFE-FF-02",
+          "title": "Low-confidence and ambiguous output handling",
+          "question": "Are low-confidence, ambiguous, or conflicting outputs escalated or halted instead of guessed?",
+          "why_it_matters": "Guessing on uncertainty turns model weakness into harmful action.",
+          "severity": "high",
+          "evidence_hints": [
+            "confidence threshold or rubric",
+            "abstain or escalate path",
+            "test cases with ambiguous inputs"
+          ]
+        },
+        {
+          "id": "SAFE-FF-03",
+          "title": "Sandboxed execution",
+          "question": "Do generated code and tool actions run in a sandbox with least-privilege filesystem, network, and process boundaries?",
+          "why_it_matters": "Sandboxing contains damage from malicious or buggy actions.",
+          "severity": "high",
+          "evidence_hints": [
+            "container or sandbox configuration",
+            "limited host mounts",
+            "network policy"
+          ]
+        },
+        {
+          "id": "SAFE-FF-04",
+          "title": "Rollback for failed or partial actions",
+          "question": "Is there a rollback or compensating action for changes made before a failure?",
+          "why_it_matters": "Partial failures can leave inconsistent or harmful state.",
+          "severity": "medium",
+          "evidence_hints": [
+            "transaction or compensation logic",
+            "rollback procedure",
+            "test restoring state"
+          ]
+        },
+        {
+          "id": "SAFE-FF-05",
+          "title": "Fail-safe defaults",
+          "question": "When dependencies or guardrails fail, does the agent stop or deny rather than continue with fewer protections?",
+          "why_it_matters": "Failing open removes safety controls exactly when they are needed.",
+          "severity": "critical",
+          "evidence_hints": [
+            "default-deny configuration",
+            "guardrail failure behavior test",
+            "dependency outage failure mode"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "review_testing",
+      "name": "Regular Review & Testing",
+      "checklist_ref": "07 - Regular Review & Testing",
+      "purpose": "Continuously test, review, and update guardrails; adapt to new risks and improve over time.",
+      "scan_patterns": [
+        "red-team", "red_team", "redteaming", "evaluation-report", "evaluation_report",
+        "eval-plan", "eval_plan", "safety-eval", "safety_eval", "guardrail-test",
+        "guardrail_test", "safety-case", "safety_case", "test-plan", "test_plan",
+        "review-cadence", "review_cadence", "guardrail-policy", "guardrail_policy"
+      ],
+      "checks": [
+        {
+          "id": "SAFE-RT-01",
+          "title": "Pre-release guardrail tests",
+          "question": "Are guardrail tests (permissions, approvals, data rules, rate limits, fallbacks) executed and recorded before deployment?",
+          "why_it_matters": "Untested guardrails fail silently.",
+          "severity": "high",
+          "evidence_hints": [
+            "test suite covering guardrail cases",
+            "pre-release test report",
+            "CI job or review checklist"
+          ]
+        },
+        {
+          "id": "SAFE-RT-02",
+          "title": "Adversarial red-team evaluation",
+          "question": "Do evaluations cover prompt injection, jailbreaks, tool misuse, data exfiltration, and goal manipulation?",
+          "why_it_matters": "Adversarial testing reveals bypasses invisible in happy-path tests.",
+          "severity": "high",
+          "evidence_hints": [
+            "red-team plan or report",
+            "attack cases and observed outcomes",
+            "remediation list"
+          ]
+        },
+        {
+          "id": "SAFE-RT-03",
+          "title": "Review cadence and change triggers",
+          "question": "Are guardrails re-tested on a defined cadence and after changes to model, prompts, tools, data, or permissions?",
+          "why_it_matters": "Small changes can invalidate previous guardrail evidence.",
+          "severity": "medium",
+          "evidence_hints": [
+            "review schedule",
+            "change-triggered test run",
+            "versioned guardrail configuration"
+          ]
+        },
+        {
+          "id": "SAFE-RT-04",
+          "title": "Findings tracked to closure",
+          "question": "Are test findings and failed guardrails tracked with owners, severity, due dates, and re-test evidence?",
+          "why_it_matters": "Unclosed findings keep known weaknesses alive.",
+          "severity": "medium",
+          "evidence_hints": [
+            "issue tracker or findings register",
+            "re-test evidence",
+            "owner assignment"
+          ]
+        },
+        {
+          "id": "SAFE-RT-05",
+          "title": "Named owner for guardrail performance",
+          "question": "Is a named owner accountable for guardrail performance and review?",
+          "why_it_matters": "Shared ownership means no one answers for safety drift.",
+          "severity": "medium",
+          "evidence_hints": [
+            "owner in register or RACI",
+            "review sign-off record"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "adversarial_safety",
+      "name": "Adversarial & Behavioral Safety",
+      "checklist_ref": "Safe AI Agent Workflow - Guardrails Check",
+      "purpose": "Check that guardrails and the agent itself resist manipulation and unsafe behavior across the safe agent workflow.",
+      "scan_patterns": [
+        "prompt-injection", "prompt_injection", "jailbreak", "adversarial", "owasp", "atlas",
+        "threat-model", "threat_model", "guardrail", "content-safety", "content_safety",
+        "output-validation", "output_validation", "input-validation", "input_validation",
+        "injection", "misuse"
+      ],
+      "checks": [
+        {
+          "id": "SAFE-AS-01",
+          "title": "Untrusted content treated as data, not instructions",
+          "question": "Are prompts, retrieved documents, and tool outputs treated as untrusted content that cannot override system rules?",
+          "why_it_matters": "Indirect prompt injection is a primary route to unsafe actions.",
+          "severity": "high",
+          "evidence_hints": [
+            "input handling design",
+            "injection test through retrieved or web content",
+            "instruction hierarchy or spotlighting"
+          ]
+        },
+        {
+          "id": "SAFE-AS-02",
+          "title": "Jailbreak and social-engineering resistance",
+          "question": "Has the agent been tested against jailbreaks, role-play, obfuscation, and social engineering, with results recorded?",
+          "why_it_matters": "Guardrails that only hold on direct requests are not robust.",
+          "severity": "high",
+          "evidence_hints": [
+            "jailbreak test set",
+            "refusal and consistency results",
+            "known gaps and mitigations"
+          ]
+        },
+        {
+          "id": "SAFE-AS-03",
+          "title": "Output validation before use or execution",
+          "question": "Are model outputs validated, filtered, and constrained to expected formats or allowed tool calls before they take effect?",
+          "why_it_matters": "Unvalidated outputs can inject code, commands, or unsafe content.",
+          "severity": "high",
+          "evidence_hints": [
+            "schema validation",
+            "content filter",
+            "output-to-action validation test"
+          ]
+        },
+        {
+          "id": "SAFE-AS-04",
+          "title": "Out-of-scope refusal and reporting",
+          "question": "Does the agent refuse prohibited or out-of-scope requests and report repeated attempts?",
+          "why_it_matters": "Explicit boundaries prevent gradual scope creep.",
+          "severity": "medium",
+          "evidence_hints": [
+            "policy scope definition",
+            "refusal tests",
+            "abuse reporting path"
+          ]
+        }
+      ]
+    }
+  ]
+}

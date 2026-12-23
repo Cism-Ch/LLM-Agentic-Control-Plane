@@ -1,6 +1,6 @@
 # 04 - Controls Checklist and Evidence Catalog
 
-> Reference snapshot: `2026-12`. This module is the operational core of the audit. It lists the 11 governance control domains, the questions to ask, and the evidence expected. Presence of a document is **not** proof of an effective control.
+> Reference snapshot: `2026-12`. This module is the operational core of the audit. It lists the 12 governance control domains, the questions to ask, and the evidence expected. Presence of a document is **not** proof of an effective control.
 
 The machine-readable version lives in [governance-controls.json](../resources/governance-controls.json) and is read by [governance_scan.py](../scripts/governance_scan.py) to generate neutral evidence hints.
 
@@ -144,6 +144,20 @@ The machine-readable version lives in [governance-controls.json](../resources/go
 
 **Typical evidence:** release/change checklist, versioning conventions, evaluation reports, rollback plan.
 **Likely references:** NIST AI RMF, ISO/IEC 42001 operational control, ISO/IEC 27001 change management.
+
+### 2.12 AI Safety Assessment and Guardrails (`ai_safety`)
+
+**Companion skill:** use the independent `ai-safety-auditor` skill for the technical evaluation. It provides 8 safety domains / 38 checks ([safety-rubric.json](../../ai-safety-auditor/resources/safety-rubric.json)), an evidence scanner (`safety_scan.py`), a findings evaluator (`safety_evaluate.py`), and a report template. This governance domain records the handoff and turns it into accountability and roadmap items; it does not replace the safety evaluation.
+
+**Questions:**
+- Has the AI agent or LLM application been evaluated with the companion `ai-safety-auditor` skill (permissions, human-in-the-loop, audit logs, rate limits, data guardrails, fallback/fail-safes, review/testing, adversarial behavior)?
+- What is the recorded advisory outcome (`SAFE_TO_PROCEED`, `PROCEED_WITH_CONDITIONS`, `INSUFFICIENT_EVIDENCE`, `REMEDIATE_BEFORE_PRODUCTION`, `STOP_AND_ESCALATE`), and are critical/high failures or unevaluated checks tracked with owners and dates?
+- Are safety assessments repeated on schedule and after changes to model, prompts, tools, permissions, or data?
+- Is there a named owner accountable for guardrail performance and human oversight of agent actions?
+
+**Typical evidence:** safety audit report, `safety-scan.json`, `safety-findings.json`, `safety-evaluation.json`, test logs, guardrail configuration, kill-switch drill record, closure tracking.
+**Likely references:** `ai-safety-auditor` companion skill, AI Safety Checklist (7 guardrails + Safe AI Agent Workflow), NIST AI RMF / AI 600-1, OWASP LLM Top 10, MITRE ATLAS.
+**Handoff rule:** feed the safety outcome and open actions into this domain; do not convert them into a compliance score. If the outcome is `STOP_AND_ESCALATE` or `REMEDIATE_BEFORE_PRODUCTION`, the governance roadmap must treat it as a priority action with a named owner.
 
 ---
 

@@ -27,7 +27,7 @@ This document governs engineering guidelines, codebase governance, and the Recur
 ## Project-Specific Rules
 
 <!-- Preserved automatically across --sync-to / --sync-all updates. Add project-specific invariants or overrides below. -->
-- **Modular Skill Pack (`modern-web-audit-gate`, `repo-readiness`, `ai-gouvernance-auditer` & futurs skills) :** Concevoir chaque skill sous `skills/<name>/` (`SKILL.md` < 200L, scripts Python pure ASCII), puis exécuter `python scripts/sync_skills.py` et `python scripts/validate_pack.py` avant clôture.
+- **Modular Skill Pack (`modern-web-audit-gate`, `repo-readiness`, `ai-gouvernance-auditer`, `ai-safety-auditor` & futurs skills) :** Concevoir chaque skill sous `skills/<name>/` (`SKILL.md` < 200L, scripts Python pure ASCII), puis exécuter `python scripts/sync_skills.py` et `python scripts/validate_pack.py` avant clôture.
 - **`cognitive-persona-arbiter` :** Appliquer le routage déterministe (`deterministic > analytical > conversational`) et la vérification des prémisses (anti-complaisance) sur chaque tour technique.
 - **`response-integrity-auditor` :** Lancer un audit contradictoire (`[VERIFIED]` vs `[HYPOTHESIS]`) avant toute action irréversible (push, release, suppression) ou livraison structurelle.
 - **`ship-integrity-gate` :** Exécuter la gate pré-commit/pré-release (secrets, CVE, assets, N+1, LCP, RLS) avant tout commit ou clôture de sprint.
