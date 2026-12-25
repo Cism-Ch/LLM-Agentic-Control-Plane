@@ -58,6 +58,7 @@ Load **only** the reference modules needed for the active audit scope:
   - Run [static_audit.py](./scripts/static_audit.py) on local codebases to pre-populate static findings.
   - Compute `/100` and prioritized issues via [audit_score.py](./scripts/audit_score.py).
   - Render the report, targeted fixes, and Sprint-grouped `TASK-WEB-XX` backlog via [report_builder.py](./scripts/report_builder.py) (pass `--history <path> --record` using [audit_history.py](./scripts/audit_history.py) to track delta and avoid re-auditing resolved/accepted items; use `--rollover` if `docs/TASKS.md` nears 250 lines).
+  - **AHC-1 Backlog Handoff (`docs/handoffs/`):** When `evals/handoff_bus.py` exists, write the `TASK-WEB-XX` backlog inside the workspace (`--tasks-out <workspace-relative-path>`) and emit an immutable manifest with `python evals/handoff_bus.py emit --file <draft.json>`: `type: "backlog"`, `from: {"kind": "skill", "id": "modern-web-audit-gate"}`, `to: {"kind": "agent", "id": "lead"}`, `domain: "web_audit"`, `outcome: "BACKLOG_READY"`, `gate: "BLOCK"` if any P0 issue else `"WARN"` if any P1/P2 issue else `"ALLOW"`, `actions`: the generated `TASK-WEB-XX` items, `artifacts`: the backlog file. Omit `task_id` unless the backlog task already exists in `docs/TASKS.md`; fall back to delivering the text backlog when the bus is unavailable.
 
 ---
 

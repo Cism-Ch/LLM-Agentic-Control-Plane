@@ -10,7 +10,7 @@
 2. **Record** findings in a findings JSON using check ids from [safety-rubric.json](../resources/safety-rubric.json).
 3. **Evaluate** with [safety_evaluate.py](../scripts/safety_evaluate.py) to obtain one advisory outcome and priority actions.
 4. **Write** the report using [safety-audit-template.md](../resources/safety-audit-template.md).
-5. **Hand off** safety status to governance through the `ai_safety` domain of `ai-gouvernance-auditor`.
+5. **Hand off** safety status to governance through the `ai_safety` domain of `ai-gouvernance-auditor`; when `evals/handoff_bus.py` exists, emit an AHC-1 manifest (`python evals/handoff_bus.py emit --file <draft.json>`).
 
 Do not skip step 2: the report must stay traceable to per-check findings and evidence. Do not hand-edit an outcome without updating findings.
 
@@ -58,6 +58,54 @@ The two skills are independent but designed to connect:
 - `ai-gouvernance-auditor` answers: **which EU/US/UK obligations apply, who is accountable, which governance controls exist, and what roadmap should the organization follow?**
 
 Handoff format (copy into the governance audit's `ai_safety` row and Branch Observations):
+
+### AHC-1 Bus Manifest (preferred when `evals/handoff_bus.py` exists)
+
+Write a workspace-local draft JSON and emit it:
+
+```bash
+python evals/handoff_bus.py emit --file safety-handoff-draft.json
+```
+
+```json
+{
+  "type": "handoff",
+  "from": {"kind": "skill", "id": "ai-safety-auditor"},
+  "to": {"kind": "skill", "id": "ai-gouvernance-auditor"},
+  "gate": "BLOCK",
+  "domain": "ai_safety",
+  "outcome": "REMEDIATE_BEFORE_PRODUCTION",
+  "summary": "2 high failed checks require remediation before production.",
+  "task_id": "TASK-SAFETY-01",
+  "artifacts": [
+    {"path": "safety-scan.json", "kind": "file"},
+    {"path": "safety-findings.json", "kind": "file"},
+    {"path": "safety-evaluation.json", "kind": "file"}
+  ],
+  "findings": [
+    {"ref": "PR-03", "severity": "high", "status": "FAIL", "evidence": "artifact: safety-findings.json"}
+  ],
+  "actions": [
+    {"id": "PR-03", "description": "Enforce human approval outside the model.", "owner": "platform-owner", "due": "2027-01-15"}
+  ],
+  "limitations": ["Point-in-time sandbox evaluation; production tools differ."]
+}
+```
+
+Gate mapping (advisory outcome -> `gate`):
+
+| Advisory outcome | `gate` |
+| :--- | :--- |
+| `SAFE_TO_PROCEED`, `PROCEED_WITH_CONDITIONS` | `ALLOW` |
+| `INSUFFICIENT_EVIDENCE`, `REMEDIATE_BEFORE_PRODUCTION` | `BLOCK` |
+| `STOP_AND_ESCALATE` | `ESCALATE` |
+
+AHC-1 rules:
+- Preserve the exact advisory outcome and findings; never convert them into a numeric score or compliance claim.
+- Omit `task_id` if no task is registered in `docs/TASKS.md`; never invent an ID. Artifact paths must be workspace-relative existing files (`emit` hashes and verifies `sha256` against the bus).
+- `ai-gouvernance-auditor` consumes the manifest via `python evals/handoff_bus.py inbox --to ai-gouvernance-auditor`, opens it with `thread <HO-ID>`, and replies via `reply <HO-ID> --outcome ACKNOWLEDGED|RESOLVED|ESCALATED --summary "..."`. A critical failure or `ESCALATE` gate must never be downgraded in a reply.
+
+### Text Handoff Fallback (when the bus is unavailable)
 
 ```text
 ### AI Safety Handoff

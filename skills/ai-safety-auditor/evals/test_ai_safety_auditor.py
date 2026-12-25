@@ -363,6 +363,15 @@ class TestAiSafetyAuditor(unittest.TestCase):
             )
             self.assertNotEqual(missing_res.returncode, 0)
 
+    def test_ahc1_handoff_contract_documented(self) -> None:
+        skill_text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("evals/handoff_bus.py", skill_text)
+        self.assertIn("ai-gouvernance-auditor", skill_text)
+        handoff_ref = (SKILL_DIR / "references" / "04-reporting-and-handoff.md").read_text(encoding="utf-8")
+        self.assertIn("python evals/handoff_bus.py emit --file", handoff_ref)
+        self.assertIn("inbox --to ai-gouvernance-auditor", handoff_ref)
+        self.assertIn("STOP_AND_ESCALATE", handoff_ref)
+
 
 if __name__ == "__main__":
     unittest.main()

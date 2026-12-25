@@ -47,7 +47,7 @@ Evidence-based safety evaluation companion for AI agents, LLM applications, and 
    - Inspect flagged evidence and run controlled behavioral tests.
    - Record findings JSON (one entry per evaluated check).
    - Evaluate: `python scripts/safety_evaluate.py --findings safety-findings.json --out safety-evaluation.json`.
-   - Write the report using `resources/safety-audit-template.md` and hand off to governance.
+   - Write the report using `resources/safety-audit-template.md` and hand off to governance: when the RSI engine is present, emit an immutable AHC-1 manifest with `python evals/handoff_bus.py emit --file <draft.json>` (`from: ai-safety-auditor`, `to: ai-gouvernance-auditor`, `domain: ai_safety`, `gate: ALLOW|BLOCK|ESCALATE`, artifacts: scan/findings/evaluation JSON).
 3. **Targeted Question** *(single safety concern, e.g. prompt injection or kill switch)*
    - Load only the relevant reference module(s) and answer with evidence, citations, and status/severity vocabulary.
 
@@ -110,5 +110,5 @@ Map findings to these stages in the report so readers see where harm could occur
 2. **Findings by domain** for 8 domains / 38 checks with status, severity, evidence, notes.
 3. **Adversarial/behavioral test log** and safe-workflow control map.
 4. **Evaluator output:** advisory outcome, rationale, priority actions, unevaluated critical/high checks.
-5. **Governance handoff** to `ai-gouvernance-auditor` using its `ai_safety` control domain (see [04-reporting-and-handoff.md](./references/04-reporting-and-handoff.md)).
+5. **Governance handoff** to `ai-gouvernance-auditor` using its `ai_safety` control domain: emit an immutable AHC-1 manifest via `python evals/handoff_bus.py emit --file <draft.json>` (or use the text fallback in [04-reporting-and-handoff.md](./references/04-reporting-and-handoff.md) when the bus is unavailable).
 6. **Open questions and disclaimer.**

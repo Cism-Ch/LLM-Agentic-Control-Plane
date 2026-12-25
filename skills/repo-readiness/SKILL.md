@@ -23,6 +23,7 @@ Structured pre-push and launch readiness audit for GitHub repositories.
    - Run [repo_scanner.py](./scripts/repo_scanner.py) on the target repository.
    - Compute readiness `%`, blocking pillar gates, and prioritized issues via [readiness_score.py](./scripts/readiness_score.py).
    - Render the report + RSI Sprint backlog via [report_builder.py](./scripts/report_builder.py) (modeled on [launch-report-template.md](./resources/launch-report-template.md)).
+   - **AHC-1 Backlog Handoff (`docs/handoffs/`):** When `evals/handoff_bus.py` exists, write the `TASK-GH-XX` backlog inside the workspace (`--tasks-out <workspace-relative-path>`) and emit an immutable manifest with `python evals/handoff_bus.py emit --file <draft.json>`: `type: "backlog"`, `from: {"kind": "skill", "id": "repo-readiness"}`, `to: {"kind": "agent", "id": "lead"}`, `domain: "repo_readiness"`, `outcome: "BLOCKED"` if the verdict is `BLOCKED` else `"BACKLOG_READY"`, `gate: "BLOCK"` if verdict `BLOCKED` else `"WARN"` if open issues exist else `"ALLOW"`, `actions`: the generated `TASK-GH-XX` items, `artifacts`: the backlog file. Omit `task_id` unless the backlog task already exists in `docs/TASKS.md`; fall back to delivering the text backlog when the bus is unavailable.
 
 ---
 

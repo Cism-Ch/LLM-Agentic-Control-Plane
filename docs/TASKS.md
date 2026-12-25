@@ -12,7 +12,7 @@
 +-------------------------+  +-------------------------+  +-------------------------+
 | [>] IN PROGRESS (SP 01) |  |   [?] FUTURE BACKLOG    |  |       [X] ARCHIVES      |
 +-------------------------+  +-------------------------+  +-------------------------+
-| (All Sprint 01 Done)    |  |                         |  | [x] TASK-INIT-01        |
+|                         |  |                         |  | [x] TASK-INIT-01        |
 |                         |  |                         |  | [x] TASK-AUDIT-01..05   |
 |                         |  |                         |  | [x] TASK-PACK-02        |
 |                         |  |                         |  | [x] TASK-GITHUB-01..04  |
@@ -21,6 +21,7 @@
 |                         |  |                         |  | [x] TASK-SAFETY-01..04  |
 |                         |  |                         |  | [x] TASK-GOV-05         |
 |                         |  |                         |  | [x] TASK-GOV-06         |
+|                         |  |                         |  | [x] TASK-HANDOFF-02     |
 +-------------------------+  +-------------------------+  +-------------------------+
 ```
 
@@ -172,6 +173,17 @@
 
 ---
 
+## Active Sprint 05: Agent Handoff Contract v1 (AHC-1) Adoption
+
+- [x] **`TASK-HANDOFF-02` - Adopt AHC-1 Handoff Bus Across Modular and Governance Skills**
+  - **Priority:** HIGH
+  - **Target files:** `AGENTS.md`, `README.md`, `docs/TASKS.md`, `skills/modern-web-audit-gate/SKILL.md`, `skills/modern-web-audit-gate/evals/test_website_audit.py`, `skills/repo-readiness/SKILL.md`, `skills/repo-readiness/evals/test_github_repo_ready.py`, `skills/ai-gouvernance-auditor/SKILL.md`, `skills/ai-gouvernance-auditor/references/04-controls-checklist.md`, `skills/ai-gouvernance-auditor/evals/test_ai_governance_auditor.py`, `skills/ai-safety-auditor/SKILL.md`, `skills/ai-safety-auditor/references/04-reporting-and-handoff.md`, `skills/ai-safety-auditor/evals/test_ai_safety_auditor.py`, `.agents/skills/*`
+  - **Acceptance criteria:**
+    - [x] `TASK-HANDOFF-02.01`: Document AHC-1 emission/consumption in pack skills (`ai-safety-auditor` -> `ai-gouvernance-auditor`, `inbox`/`reply`, `TASK-WEB-XX`/`TASK-GH-XX` backlogs, gate `ALLOW|BLOCK|ESCALATE`, open-thread aggregation) and project rules in `AGENTS.md`.
+    - [x] `TASK-HANDOFF-02.02`: Add pack skill tests for handoff docs, sync to `.agents/skills/`, and pass all skill tests, `scripts/validate_pack.py`, `run_fullstack_eval.py --quick` (`100/100 PASS`), `security_audit.py`, and `--sprint-gate`.
+
+---
+
 ## Completed Tasks History
 
 | Date | Task ID | Title & Description | Created / Modified Files |
@@ -188,3 +200,4 @@
 | 2026-12-22 | `TASK-GOV-01..04` | Skill #3 `ai-gouvernance-auditor` (EU/US/UK advisory references, 11 control domains, JSON catalog, report template, evidence scanner, tests) | `skills/ai-gouvernance-auditor/*`, `.agents/skills/ai-gouvernance-auditor/*`, `README.md`, `AGENTS.md`, `pyproject.toml` |
 | 2026-12-22 | `TASK-SAFETY-01..04`, `TASK-GOV-05` | Skill #4 `ai-safety-auditor` (8 safety domains / 38 checks from AI Safety Checklist, 4 references, rubric, report template, evidence scanner, deterministic evaluator, tests) + `ai_safety` 12th governance domain compatibility | `skills/ai-safety-auditor/*`, `skills/ai-gouvernance-auditor/*`, `.agents/skills/*`, `README.md`, `AGENTS.md`, `pyproject.toml` |
 | 2026-12-22 | `TASK-GOV-06` | Corrected governance skill name to `ai-gouvernance-auditor` across skill dir, frontmatter, catalog, tests, sync, docs, and `ai-safety-auditor` cross-references | `skills/ai-gouvernance-auditor/*`, `.agents/skills/ai-gouvernance-auditor/*`, `skills/ai-safety-auditor/*`, `.agents/skills/ai-safety-auditor/*`, `README.md`, `AGENTS.md`, `pyproject.toml`, `docs/TASKS.md` |
+| 2026-12-25 | `TASK-HANDOFF-02` | Adopted AHC-1 immutable handoff bus across modular and governance skills (`emit`/`inbox`/`reply`, `TASK-WEB-XX`/`TASK-GH-XX` backlog handoffs, `ALLOW|BLOCK|ESCALATE` gates, open-thread aggregation) + synced RSI engine | `AGENTS.md`, `README.md`, `skills/*/SKILL.md`, `skills/*/references/*`, `skills/*/evals/*`, `.agents/skills/*`, `docs/TASKS.md`, `evals/*` |

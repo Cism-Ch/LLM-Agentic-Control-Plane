@@ -157,7 +157,7 @@ The machine-readable version lives in [governance-controls.json](../resources/go
 
 **Typical evidence:** safety audit report, `safety-scan.json`, `safety-findings.json`, `safety-evaluation.json`, test logs, guardrail configuration, kill-switch drill record, closure tracking.
 **Likely references:** `ai-safety-auditor` companion skill, AI Safety Checklist (7 guardrails + Safe AI Agent Workflow), NIST AI RMF / AI 600-1, OWASP LLM Top 10, MITRE ATLAS.
-**Handoff rule:** feed the safety outcome and open actions into this domain; do not convert them into a compliance score. If the outcome is `STOP_AND_ESCALATE` or `REMEDIATE_BEFORE_PRODUCTION`, the governance roadmap must treat it as a priority action with a named owner.
+**Handoff rule:** feed the safety outcome and open actions into this domain; do not convert them into a compliance score. If the outcome is `STOP_AND_ESCALATE` or `REMEDIATE_BEFORE_PRODUCTION`, the governance roadmap must treat it as a priority action with a named owner. When the RSI engine is present, consume the `ai-safety-auditor` manifest with `python evals/handoff_bus.py inbox --to ai-gouvernance-auditor`, inspect with `thread <HO-ID>`, and record receipt/closure with `reply <HO-ID> --outcome ACKNOWLEDGED|RESOLVED|ESCALATED --summary "..."`.
 
 ---
 

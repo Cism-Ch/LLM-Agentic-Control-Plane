@@ -93,6 +93,13 @@ class TestGithubRepoReady(unittest.TestCase):
             self.assertIn("# GitHub Launch Readiness Report", md)
             self.assertIn("TASK-GH-01", md)
 
+    def test_ahc1_backlog_handoff_documented(self) -> None:
+        text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("evals/handoff_bus.py", text)
+        self.assertIn("TASK-GH-XX", text)
+        self.assertIn('type: "backlog"', text)
+        self.assertIn('"id": "repo-readiness"', text)
+
 
 if __name__ == "__main__":
     unittest.main()

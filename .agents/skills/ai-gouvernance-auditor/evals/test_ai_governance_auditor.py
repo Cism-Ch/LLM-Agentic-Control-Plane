@@ -154,6 +154,13 @@ class TestAiGouvernanceAuditer(unittest.TestCase):
             )
             self.assertNotEqual(missing.returncode, 0)
 
+    def test_ahc1_handoff_inbox_contract_documented(self) -> None:
+        skill_text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("python evals/handoff_bus.py inbox --to ai-gouvernance-auditor", skill_text)
+        self.assertIn("reply <HO-ID>", skill_text)
+        controls = (SKILL_DIR / "references" / "04-controls-checklist.md").read_text(encoding="utf-8")
+        self.assertIn("python evals/handoff_bus.py inbox --to ai-gouvernance-auditor", controls)
+
 
 if __name__ == "__main__":
     unittest.main()

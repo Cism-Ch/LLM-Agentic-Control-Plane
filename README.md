@@ -36,10 +36,25 @@ Cism-AI-Skill-Pack/
 
 ## Root Governance Skills Installed
 
-- `response-integrity-auditor`: Adversarial, fact-grounded audit gate for plans, code, and artifacts.
+- `response-integrity-auditor`: Adversarial, fact-grounded audit gate for plans, code, and artifacts (AHC-1 gate handoff).
 - `cognitive-persona-arbiter`: Anti-drift cognitive regulation and epistemic calibration.
-- `ship-integrity-gate`: 9-check pre-commit/pre-release security & performance gate.
-- `cognitive-heartbeat`: RSI operational heartbeat tracking.
+- `ship-integrity-gate`: 9-check pre-commit/pre-release security & performance gate (AHC-1 gate handoff).
+- `cognitive-heartbeat`: RSI operational heartbeat tracking (aggregates open AHC-1 handoff threads).
+
+## Cross-Skill Handoffs (AHC-1)
+
+Pack and governance skills exchange immutable JSON manifests in `docs/handoffs/HO-YYYYMMDD-NNNN.json` via the RSI handoff bus (synced in `evals/handoff_bus.py`):
+
+```bash
+# Emit an AHC-1 manifest draft (validated: task_id, skills, artifacts + sha256, no secrets)
+python evals/handoff_bus.py emit --file handoff-draft.json
+
+# Consume inbox / thread / reply (immutable event log, derived status)
+python evals/handoff_bus.py inbox --to ai-gouvernance-auditor
+python evals/handoff_bus.py thread <HO-ID>
+python evals/handoff_bus.py reply <HO-ID> --outcome ACKNOWLEDGED --summary "Received"
+python evals/handoff_bus.py validate
+```
 
 ## Quick Commands
 

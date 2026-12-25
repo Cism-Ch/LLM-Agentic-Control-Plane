@@ -121,6 +121,13 @@ class TestWebsiteAuditSkill(unittest.TestCase):
             self.assertIn("# Website Audit Report", md)
             self.assertIn("TASK-WEB-01", md)
 
+    def test_ahc1_backlog_handoff_documented(self) -> None:
+        text = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("evals/handoff_bus.py", text)
+        self.assertIn("TASK-WEB-XX", text)
+        self.assertIn('type: "backlog"', text)
+        self.assertIn('"id": "modern-web-audit-gate"', text)
+
 
 if __name__ == "__main__":
     unittest.main()

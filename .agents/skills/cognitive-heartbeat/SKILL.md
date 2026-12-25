@@ -31,6 +31,13 @@ Executes cross-project rule aggregation, technical debt auditing, and consensus 
 python path/to/cognitive-rsi-ops/cli.py heartbeat
 ```
 
+### D. Aggregate Open Cross-Skill Handoffs (`AHC-1`)
+During each heartbeat cycle, inspect open handoff threads:
+```bash
+python evals/handoff_bus.py list --open --json
+```
+Report `Handoffs: N open (M to <skill>)` from `--pulse`, escalate `ESCALATED` threads, and record unresolved handoffs as cross-project debt in hub deliberation notes. Never mutate existing manifests; reply through `python evals/handoff_bus.py reply <HO-ID> --outcome ACKNOWLEDGED|RESOLVED|ESCALATED --summary "..."`.
+
 ---
 
 ## 2. Scheduling the 15-Minute Heartbeat Automation
