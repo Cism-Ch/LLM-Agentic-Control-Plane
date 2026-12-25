@@ -1492,5 +1492,30 @@ class TestShipIntegrityGateV22(unittest.TestCase):
             self.assertGreaterEqual(len(sig009_results), 8)
 
 
+class TestShipIntegrityGateAHC1(unittest.TestCase):
+    """Verify documented AHC-1 gate handoff contract in canonical and packaged skills."""
+
+    def test_canonical_skill_documents_ahc1_handoff(self) -> None:
+        repo_root = Path(__file__).resolve().parents[4]
+        skill_md = repo_root / ".agents" / "skills" / "ship-integrity-gate" / "SKILL.md"
+        text = skill_md.read_text(encoding="utf-8")
+        self.assertIn("evals/handoff_bus.py emit --file", text)
+        self.assertIn("evals/handoff_bus.py reply <HO-ID>", text)
+        self.assertIn('type: "gate"', text)
+        self.assertIn('"id": "ship-integrity-gate"', text)
+        self.assertIn("ALLOW", text)
+        self.assertIn("ESCALATE", text)
+
+    def test_agensi_package_skill_documents_ahc1_handoff(self) -> None:
+        repo_root = Path(__file__).resolve().parents[4]
+        pkg_skill = repo_root / "agensi-pack" / "package" / "SKILL.md"
+        if not pkg_skill.is_file():
+            self.skipTest("agensi-pack directory not present in this repository")
+        text = pkg_skill.read_text(encoding="utf-8")
+        self.assertIn("evals/handoff_bus.py emit --file", text)
+        self.assertIn("evals/handoff_bus.py reply <HO-ID>", text)
+        self.assertIn("AHC-1 Gate Handoff", text)
+
+
 if __name__ == "__main__":
     unittest.main()

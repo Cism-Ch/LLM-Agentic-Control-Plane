@@ -111,7 +111,19 @@ For `.shipgate.json` v2 schema, baseline rules, and GitHub Action usage, read
    ```bash
    python .agents/skills/ship-integrity-gate/scripts/test_ship_integrity_gate.py -v
    ```
-4. **Publish gate handoff (`AHC-1`):** When `evals/handoff_bus.py` exists, emit an immutable manifest (`python evals/handoff_bus.py emit --file ship-gate-handoff.json`) with `type: "gate"`, `from: {"kind": "skill", "id": "ship-integrity-gate"}`, `to: {"kind": "agent", "id": "lead"}`, `domain: "ship_integrity"`, `outcome: "PASS"|"FAIL"|"ESCALATED"`, `findings`: failed/warned checks (redacted), `artifacts`: the JSON/SARIF report, and `gate`: `ALLOW` when the gate passes, `BLOCK` on any `FAIL`/`--strict` warning, or `ESCALATE` for a critical secret/CVE/migration requiring owner arbitration. Reply to later questions with `python evals/handoff_bus.py reply <HO-ID> --outcome ACKNOWLEDGED|RESOLVED|ESCALATED --summary "..."`; never downgrade an `ESCALATE` gate without human resolution.
+
+## AHC-1 Gate Handoff (`docs/handoffs/`)
+
+When the host repository provides `evals/handoff_bus.py`, publish the gate verdict as an immutable AHC-1 manifest (`docs/handoffs/HO-YYYYMMDD-NNNN.json`):
+
+```bash
+python evals/handoff_bus.py emit --file ship-gate-handoff-draft.json
+```
+
+- Use `type: "gate"`, `from: {"kind": "skill", "id": "ship-integrity-gate"}`, `to: {"kind": "agent", "id": "lead"}`, `domain: "ship_integrity"`.
+- Map `outcome` (`PASS`, `FAIL`, or `ESCALATED`) and `gate`: `ALLOW` on a clean pass; `WARN` for non-strict warnings; `BLOCK` on any `[FAIL]`, `--strict` warning, secret/CVE, or destructive migration; `ESCALATE` for a critical secret/CVE/migration requiring owner arbitration or human resolution.
+- Record failed/warned checks in `findings` with redacted evidence only (never raw secret values); reference existing workspace-relative JSON/SARIF reports in `artifacts` (hashed by `emit`).
+- Omit `task_id` unless the task exists in `docs/TASKS.md`; reply to follow-ups with `python evals/handoff_bus.py reply <HO-ID> --outcome ACKNOWLEDGED|RESOLVED|ESCALATED --summary "..."`. Never downgrade `BLOCK`/`ESCALATE` without a passing re-run or human resolution.
 
 ## Author
 

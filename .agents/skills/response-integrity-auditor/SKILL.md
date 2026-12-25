@@ -165,7 +165,7 @@ end of Pass 3. During self-audits, briefly summarize fixed & re-grounded
 
 ### AHC-1 Gate Handoff (`evals/handoff_bus.py`)
 
-When `evals/handoff_bus.py` exists, publish the verdict as an immutable manifest:
+When the host repository provides `evals/handoff_bus.py`, publish the verdict as an immutable AHC-1 manifest (`docs/handoffs/HO-YYYYMMDD-NNNN.json`):
 
 ```bash
 python evals/handoff_bus.py emit --file response-audit-handoff.json
@@ -173,8 +173,8 @@ python evals/handoff_bus.py emit --file response-audit-handoff.json
 
 - `type: "gate"`, `from: {"kind": "skill", "id": "response-integrity-auditor"}`, `to: {"kind": "agent", "id": "lead"}`, `domain: "response_integrity"`.
 - `gate`: `ALLOW` (`PASS`), `WARN` (`PASS WITH RESERVATIONS`), `BLOCK` (`BLOCKED`), or `ESCALATE` (unresolved `P2` requiring owner arbitration); `outcome`: `PASS`, `PASS_WITH_RESERVATIONS`, `BLOCKED`, or `ESCALATED`.
-- `findings`: residual `P0`/`P1`/`P2` entries (keep `[VERIFIED]`/`[HYPOTHESIS]` tags in `notes`); `artifacts`: the report file when saved inside the workspace.
-- Replies use `python evals/handoff_bus.py reply <HO-ID> --outcome ACKNOWLEDGED|RESOLVED|ESCALATED --summary "..."`; a `BLOCK`/`ESCALATE` gate stays escalated until a human decision resolves the thread.
+- `findings`: residual `P0`/`P1`/`P2` entries (keep `[VERIFIED]`/`[HYPOTHESIS]` tags in `notes`); `artifacts`: existing workspace-relative report files (hashed by `emit`); omit `task_id` unless the task exists in `docs/TASKS.md`.
+- Replies use `python evals/handoff_bus.py reply <HO-ID> --outcome ACKNOWLEDGED|RESOLVED|ESCALATED --summary "..."`; a `BLOCK`/`ESCALATE` gate stays escalated until a human decision or a verified re-run resolves the thread.
 
 ---
 
