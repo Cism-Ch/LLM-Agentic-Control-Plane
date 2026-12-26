@@ -43,3 +43,13 @@ Structured pre-push and launch readiness audit for GitHub repositories.
 - Always inspect actual files (`README.md`, `LICENSE`, `.gitignore`, dependency manifests) and `git log` / `git ls-files` before scoring.
 - Never claim `Deployment Working` (`PASS`) without verifying build/test output or a live URL; otherwise mark `NOT_CHECKED`.
 - Mark `Screenshots Added` or `Demo Video` as `NOT_APPLICABLE` when the repository is a backend API, CLI tool, or library that does not require visual media.
+
+---
+
+## 4. RSI Integration (Lightweight, Optional)
+
+- **Profile:** Machine-readable contract in [rsi-profile.json](./resources/rsi-profile.json) (`domain: repo_readiness`, `task_prefix: TASK-GH`, `record_prefix: GH`, `capabilities`).
+- **Backlog (`--tasks-out`):** Writes the standalone `TASK-GH-XX` backlog; never edit `docs/TASKS.md` directly. Merge after `python evals/rsi_orchestrator.py --rollover`.
+- **Handoff sidecar (`--handoff-out`):** Writes an emit-ready AHC-1 draft (`handoff`, `task_ids`, `artifacts` with `sha256`) plus `learning_candidates` and `journal_events`; pass `handoff` to `python evals/handoff_bus.py emit --file <draft.json>`.
+- **Journal drafts (`--journal-out`):** Writes JSONL drafts for `python evals/memory_journal.py append --file <drafts.jsonl>` (append-only; generated views are never hand-edited).
+- **Fallback:** When the host protocol is absent, deliver the Markdown report and text backlog only.

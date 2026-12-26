@@ -56,10 +56,37 @@ python evals/handoff_bus.py reply <HO-ID> --outcome ACKNOWLEDGED --summary "Rece
 python evals/handoff_bus.py validate
 ```
 
+## Lightweight RSI Interop (Profiles, Sidecars & Memory Journal)
+
+Each skill ships `resources/rsi-profile.json` (`schema_version`, `skill`, `domain`, `task_prefix`, `record_prefix`, `handoff_target`, `capabilities`) validated by `validate_pack.py` along with the `SKILL.md` < 200-line ceiling. Skills stay standalone-first; RSI outputs are optional:
+
+```bash
+# Web / repo report builder sidecars (TASK-WEB-XX / TASK-GH-XX)
+python skills/modern-web-audit-gate/scripts/report_builder.py --findings findings.json \
+  --tasks-out audit-backlog.md --handoff-out rsi-handoff.json --journal-out journal-drafts.jsonl
+
+# Safety evaluator (TASK-SAFETY-XX, gate mapping, handoff to ai-gouvernance-auditor)
+python skills/ai-safety-auditor/scripts/safety_evaluate.py --findings safety-findings.json \
+  --tasks-out safety-backlog.md --handoff-out rsi-handoff.json --journal-out journal-drafts.jsonl
+
+# Governance observations backlog (TASK-GOV-XX, non-blocking WARN/ALLOW gate)
+python skills/ai-gouvernance-auditor/scripts/governance_backlog.py --observations observations.json \
+  --tasks-out gov-backlog.md --handoff-out rsi-handoff.json --journal-out journal-drafts.jsonl
+
+# Merge outputs through the host protocol (never edit docs/TASKS.md or docs/memory/ directly)
+python evals/rsi_orchestrator.py --rollover
+python evals/memory_journal.py append --file journal-drafts.jsonl
+python evals/memory_journal.py validate
+python evals/memory_journal.py render
+```
+
+- **Sidecar (`rsi-handoff.json`):** `schema_version`, `skill`, `mode`, `target`, `generated_at`, `outcome`, `gate`, `artifacts` (with `sha256`), `task_ids`, `handoff` (emit-ready AHC-1 draft), `learning_candidates`, `journal_events`.
+- **Memory Journal (`docs/memory/journal.jsonl`):** Append-only `DECISION`, `FINDING`, `LESSON`, `QUESTION`, `TELEMETRY`, `STATUS` events; status is derived via `supersedes`; `docs/memory/MEMORY.md` is generated with `render`. Detailed local run telemetry appends to gitignored `.agents/telemetry/telemetry_history.jsonl`.
+
 ## Quick Commands
 
 ```bash
-# Check RSI protocol status
+# Check RSI protocol status (includes memory journal counters)
 python evals/rsi_orchestrator.py --pulse
 
 # Sync modular pack skills into .agents/skills/ for local activation

@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "skill": "ai-gouvernance-auditor",
+  "domain": "ai_governance",
+  "task_prefix": "TASK-GOV",
+  "record_prefix": "GOV",
+  "handoff_target": "lead",
+  "capabilities": {
+    "tasks_out": true,
+    "handoff_out": true,
+    "journal_out": true
+  }
+}

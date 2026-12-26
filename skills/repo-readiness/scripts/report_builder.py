@@ -3,11 +3,152 @@
 
 import argparse
 import datetime
+import hashlib
 import json
 import sys
 from pathlib import Path
 
 from readiness_score import compute_readiness, load_rubric
+
+SKILL_NAME = "repo-readiness"
+SKILL_DOMAIN = "repo_readiness"
+
+
+def _utc_now() -> str:
+    return (
+        datetime.datetime.now(datetime.timezone.utc)
+        .replace(microsecond=0)
+        .isoformat()
+        .replace("+00:00", "Z")
+    )
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def collect_artifacts(paths: list[str | None]) -> list[dict]:
+    """Return AHC-1 artifact entries for existing workspace-relative output paths."""
+    artifacts: list[dict] = []
+    seen: set[str] = set()
+    for raw in paths:
+        if not raw:
+            continue
+        path = Path(raw)
+        if path.is_absolute() or not path.is_file():
+            continue
+        norm = path.as_posix()
+        if norm in seen:
+            continue
+        seen.add(norm)
+        artifacts.append({"path": norm, "kind": "file", "sha256": _sha256_file(path)})
+    return artifacts
+
+
+def build_task_actions(issues: list[dict]) -> list[dict]:
+    """Return AHC-1 action entries for the generated TASK-GH-XX backlog."""
+    p0_issues = [i for i in issues if i["priority"] == "P0"]
+    other_issues = [i for i in issues if i["priority"] != "P0"]
+    sprints = [
+        ("Sprint GH-01: P0 Launch Blockers & Security", p0_issues, "HIGH"),
+        ("Sprint GH-02: P1/P2 Repository Polish", other_issues, "MEDIUM"),
+    ]
+    actions: list[dict] = []
+    task_num = 1
+    for title, items, prio in sprints:
+        if not items:
+            continue
+        actions.append({
+            "id": f"TASK-GH-{task_num:02d}",
+            "description": f"{title.split(': ')[1]} ({len(items)} item(s))",
+            "priority": prio,
+        })
+        task_num += 1
+    return actions
+
+
+def build_rsi_sidecar(
+    score_data: dict,
+    target: str,
+    mode: str,
+    artifacts: list[dict],
+) -> dict:
+    """Build the optional RSI handoff sidecar (emit-ready AHC-1 draft + journal drafts)."""
+    issues = score_data.get("issues", [])
+    actions = build_task_actions(issues)
+    blocked = bool(score_data.get("blocked"))
+    if blocked:
+        gate = "BLOCK"
+    elif issues:
+        gate = "WARN"
+    else:
+        gate = "ALLOW"
+
+    score = score_data["readiness_score"]
+    verdict = score_data["verdict"]
+    summary = (
+        f"Repository readiness for {target}: {score}% ({verdict}); "
+        f"{len(issues)} open issue(s); {len(actions)} task(s)."
+    )
+    rationale = (
+        f"Blocking reasons: {', '.join(score_data.get('blocking_reasons', [])) or 'none'}; "
+        f"mode: {mode}."
+    )
+    learning_candidates = []
+    if issues:
+        learning_candidates.append({
+            "kind": "rule_candidate",
+            "summary": f"Repo readiness audit left {len(issues)} open issue(s) ({verdict}).",
+            "rationale": "Recurring launch blockers may justify a preventive rule via memory_engine.py --propose.",
+            "tags": ["repo_readiness", "rsi"],
+        })
+
+    journal_draft = {
+        "type": "FINDING" if issues else "TELEMETRY",
+        "actor": {"kind": "skill", "id": SKILL_NAME},
+        "title": f"Repo readiness {target}: {score}% ({verdict})"[:200],
+        "summary": summary,
+        "rationale": rationale,
+        "status": "OPEN",
+        "tags": ["repo_readiness", "rsi", "audit"],
+        "confidence": "MEDIUM",
+        "source": "repo-readiness/report_builder.py",
+    }
+
+    handoff = {
+        "type": "backlog",
+        "from": {"kind": "skill", "id": SKILL_NAME},
+        "to": {"kind": "agent", "id": "lead"},
+        "gate": gate,
+        "domain": SKILL_DOMAIN,
+        "outcome": str(verdict)[:80],
+        "summary": summary[:500],
+        "actions": actions,
+        "artifacts": artifacts,
+        "limitations": [
+            "Advisory audit output; verify runtime checks manually.",
+            f"Mode: {mode}.",
+        ],
+    }
+
+    return {
+        "schema_version": "1.0",
+        "skill": SKILL_NAME,
+        "mode": mode,
+        "target": target,
+        "generated_at": _utc_now(),
+        "outcome": f"{verdict} ({score}%)",
+        "gate": gate,
+        "artifacts": artifacts,
+        "task_ids": [action["id"] for action in actions],
+        "handoff": handoff,
+        "learning_candidates": learning_candidates,
+        "journal_events": [journal_draft],
+    }
 
 
 def build_rsi_sprint_backlog(issues: list[dict]) -> str:
@@ -136,6 +277,14 @@ def main() -> int:
         help="Path to rubric.json.",
     )
     parser.add_argument("--tasks-out", help="Optional path to write standalone RSI Sprint backlog.")
+    parser.add_argument(
+        "--handoff-out",
+        help="Optional path to write the RSI handoff sidecar JSON (emit-ready AHC-1 draft).",
+    )
+    parser.add_argument(
+        "--journal-out",
+        help="Optional path to write memory journal draft events (JSONL).",
+    )
     parser.add_argument("--out", help="Optional Markdown report output path.")
     args = parser.parse_args()
 
@@ -156,6 +305,30 @@ def main() -> int:
         print(f"[OK] Wrote launch readiness report to {args.out}")
     else:
         print(md)
+
+    sidecar = build_rsi_sidecar(
+        score_data,
+        args.target,
+        args.mode,
+        collect_artifacts([args.tasks_out, args.out]),
+    )
+
+    if args.handoff_out:
+        handoff_path = Path(args.handoff_out)
+        handoff_path.parent.mkdir(parents=True, exist_ok=True)
+        handoff_path.write_text(
+            json.dumps(sidecar, indent=2, ensure_ascii=True) + "\n",
+            encoding="utf-8",
+        )
+        print(f"[OK] Wrote RSI handoff sidecar to {args.handoff_out}")
+
+    if args.journal_out:
+        journal_path = Path(args.journal_out)
+        journal_path.parent.mkdir(parents=True, exist_ok=True)
+        lines = [json.dumps(event, ensure_ascii=True) for event in sidecar["journal_events"]]
+        journal_path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+        print(f"[OK] Wrote memory journal drafts to {args.journal_out}")
+
     return 0
 
 

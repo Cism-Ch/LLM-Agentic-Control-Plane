@@ -65,7 +65,17 @@ Load **only** the reference modules needed for the active audit scope:
 ## 4. Audit Action Plan Loop
 
 Always conclude the audit with the 4-step action plan from [scoring-and-action-plan.md](./references/scoring-and-action-plan.md):
-1. **Prioritize** — Critical & high-impact, easy-to-fix issues first.
-2. **Fix & Optimize** — Concrete code/config changes.
-3. **Test & Monitor** — Verification steps and Key Metrics to track.
-4. **Re-Audit Regularly** — Recommend a 1–3 month cadence.
+1. **Prioritize** - Critical & high-impact, easy-to-fix issues first.
+2. **Fix & Optimize** - Concrete code/config changes.
+3. **Test & Monitor** - Verification steps and Key Metrics to track.
+4. **Re-Audit Regularly** - Recommend a 1-3 month cadence.
+
+---
+
+## RSI Integration (Lightweight, Optional)
+
+- **Profile:** Machine-readable contract in [rsi-profile.json](./resources/rsi-profile.json) (`domain: web_audit`, `task_prefix: TASK-WEB`, `record_prefix: WEB`, `capabilities`).
+- **Backlog (`--tasks-out`):** Writes the standalone `TASK-WEB-XX` backlog; never edit `docs/TASKS.md` directly. Merge after `python evals/rsi_orchestrator.py --rollover`.
+- **Handoff sidecar (`--handoff-out`):** Writes an emit-ready AHC-1 draft (`handoff`, `task_ids`, `artifacts` with `sha256`) plus `learning_candidates` and `journal_events`; pass `handoff` to `python evals/handoff_bus.py emit --file <draft.json>`.
+- **Journal drafts (`--journal-out`):** Writes JSONL drafts for `python evals/memory_journal.py append --file <drafts.jsonl>` (append-only; generated views are never hand-edited).
+- **Fallback:** When the host protocol is absent, deliver the Markdown report and text backlog only.

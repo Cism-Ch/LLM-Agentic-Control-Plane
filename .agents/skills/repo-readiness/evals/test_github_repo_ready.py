@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Unit tests for repo-readiness scanner, scorer, and report builder (pure ASCII)."""
 
+import json
 import subprocess
 import sys
 import tempfile
@@ -99,6 +100,69 @@ class TestGithubRepoReady(unittest.TestCase):
         self.assertIn("TASK-GH-XX", text)
         self.assertIn('type: "backlog"', text)
         self.assertIn('"id": "repo-readiness"', text)
+
+    def test_rsi_profile_sidecar_and_journal_outputs(self) -> None:
+        profile = json.loads(
+            (SKILL_DIR / "resources" / "rsi-profile.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(profile["skill"], "repo-readiness")
+        self.assertEqual(profile["domain"], "repo_readiness")
+        self.assertEqual(profile["task_prefix"], "TASK-GH")
+        self.assertTrue(all(profile["capabilities"].values()))
+
+        rubric = readiness_score.load_rubric(SKILL_DIR / "resources" / "rubric.json")
+        launch = {
+            item["id"]: ("NOT_APPLICABLE" if item["optional"] else "PASS")
+            for item in rubric["launch_checklist"]
+        }
+        pillars = {}
+        for pillar in rubric["repo_health_pillars"]:
+            pillars[pillar["id"]] = {c: "PASS" for c in pillar["checks"]}
+        security_checks = pillars["security"]
+        first_check = next(iter(security_checks))
+        security_checks[first_check] = "FAIL"
+        extra = {item["id"]: "PASS" for item in rubric["extra_credit"]["items"]}
+        findings = {
+            "launch_checklist": launch,
+            "repo_health_pillars": pillars,
+            "extra_credit": extra,
+        }
+        score_data = readiness_score.compute_readiness(findings, rubric)
+        self.assertTrue(score_data["blocked"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "findings.json").write_text(json.dumps(findings), encoding="utf-8")
+            runner = SKILL_DIR / "scripts" / "report_builder.py"
+            res = subprocess.run(
+                [
+                    sys.executable, str(runner), "--findings", "findings.json", "--target", "demo-repo",
+                    "--tasks-out", "tasks.md", "--out", "report.md",
+                    "--handoff-out", "rsi-handoff.json", "--journal-out", "drafts.jsonl",
+                ],
+                cwd=str(root), capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+
+            sidecar = json.loads((root / "rsi-handoff.json").read_text(encoding="utf-8"))
+            self.assertEqual(sidecar["schema_version"], "1.0")
+            self.assertEqual(sidecar["skill"], "repo-readiness")
+            self.assertEqual(sidecar["gate"], "BLOCK")
+            self.assertIn("TASK-GH-01", sidecar["task_ids"])
+            self.assertEqual(sidecar["handoff"]["domain"], "repo_readiness")
+            self.assertEqual(sidecar["handoff"]["from"]["id"], "repo-readiness")
+            art_paths = [art["path"] for art in sidecar["artifacts"]]
+            self.assertIn("tasks.md", art_paths)
+            self.assertIn("report.md", art_paths)
+            self.assertEqual(len(sidecar["journal_events"]), 1)
+            drafts = [
+                json.loads(line)
+                for line in (root / "drafts.jsonl").read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            ]
+            self.assertEqual(drafts, sidecar["journal_events"])
+            self.assertEqual(drafts[0]["type"], "FINDING")
+            self.assertIn("TASK-GH-01", (root / "tasks.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

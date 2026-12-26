@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "skill": "modern-web-audit-gate",
+  "domain": "web_audit",
+  "task_prefix": "TASK-WEB",
+  "record_prefix": "WEB",
+  "handoff_target": "lead",
+  "capabilities": {
+    "tasks_out": true,
+    "handoff_out": true,
+    "journal_out": true
+  }
+}

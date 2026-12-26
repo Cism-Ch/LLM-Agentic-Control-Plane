@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "skill": "ai-safety-auditor",
+  "domain": "ai_safety",
+  "task_prefix": "TASK-SAFETY",
+  "record_prefix": "SAFETY",
+  "handoff_target": "ai-gouvernance-auditor",
+  "capabilities": {
+    "tasks_out": true,
+    "handoff_out": true,
+    "journal_out": true
+  }
+}

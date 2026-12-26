@@ -112,3 +112,12 @@ Map findings to these stages in the report so readers see where harm could occur
 4. **Evaluator output:** advisory outcome, rationale, priority actions, unevaluated critical/high checks.
 5. **Governance handoff** to `ai-gouvernance-auditor` using its `ai_safety` control domain: emit an immutable AHC-1 manifest via `python evals/handoff_bus.py emit --file <draft.json>` (or use the text fallback in [04-reporting-and-handoff.md](./references/04-reporting-and-handoff.md) when the bus is unavailable).
 6. **Open questions and disclaimer.**
+
+---
+
+## 8. RSI Integration (Lightweight, Optional)
+
+- **Profile:** Machine-readable contract in [rsi-profile.json](./resources/rsi-profile.json) (`domain: ai_safety`, `task_prefix: TASK-SAFETY`, `record_prefix: SAFETY`, `capabilities`).
+- **Backlog (`--tasks-out`):** Writes `TASK-SAFETY-XX` items grouped by safety domain; never edit `docs/TASKS.md` directly. Merge after `python evals/rsi_orchestrator.py --rollover`.
+- **Handoff sidecar (`--handoff-out`):** Emit-ready AHC-1 draft to `ai-gouvernance-auditor` (domain `ai_safety`) with gate mapping: `SAFE_TO_PROCEED -> ALLOW`, `PROCEED_WITH_CONDITIONS -> WARN`, `REMEDIATE_BEFORE_PRODUCTION` / `INSUFFICIENT_EVIDENCE -> BLOCK`, `STOP_AND_ESCALATE -> ESCALATE`. Pass `handoff` to `python evals/handoff_bus.py emit --file <draft.json>`.
+- **Journal drafts (`--journal-out`):** Writes JSONL findings/telemetry drafts for `python evals/memory_journal.py append --file <drafts.jsonl>`.

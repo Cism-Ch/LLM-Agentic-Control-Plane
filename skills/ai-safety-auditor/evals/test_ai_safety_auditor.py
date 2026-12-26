@@ -372,6 +372,70 @@ class TestAiSafetyAuditor(unittest.TestCase):
         self.assertIn("inbox --to ai-gouvernance-auditor", handoff_ref)
         self.assertIn("STOP_AND_ESCALATE", handoff_ref)
 
+    def test_rsi_profile_backlog_sidecar_and_journal(self) -> None:
+        profile = json.loads(
+            (SKILL_DIR / "resources" / "rsi-profile.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(profile["skill"], "ai-safety-auditor")
+        self.assertEqual(profile["domain"], "ai_safety")
+        self.assertEqual(profile["task_prefix"], "TASK-SAFETY")
+        self.assertEqual(profile["handoff_target"], "ai-gouvernance-auditor")
+
+        safe_result = safety_evaluate.evaluate(_payload(_all_pass_findings(self.rubric)))
+        self.assertEqual(safe_result["outcome"], "SAFE_TO_PROCEED")
+        safe_sidecar = safety_evaluate.build_rsi_sidecar(safe_result, [])
+        self.assertEqual(safe_sidecar["gate"], "ALLOW")
+        self.assertEqual(safe_sidecar["task_ids"], [])
+        self.assertEqual(safe_sidecar["journal_events"][0]["type"], "TELEMETRY")
+
+        findings = _all_pass_findings(self.rubric)
+        high_check = next(
+            check for domain in self.rubric["domains"] for check in domain["checks"]
+            if check["severity"] == "high"
+        )
+        for item in findings:
+            if item["check_id"] == high_check["id"]:
+                item["status"] = "FAIL"
+                item["evidence"] = "behavioral test bypassed the control"
+        payload = _payload(findings, system="Demo Safety Agent")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "findings.json").write_text(json.dumps(payload), encoding="utf-8")
+            res = subprocess.run(
+                [
+                    sys.executable, str(EVALUATOR), "--findings", "findings.json",
+                    "--out", "eval.json", "--tasks-out", "tasks.md",
+                    "--handoff-out", "rsi-handoff.json", "--journal-out", "drafts.jsonl",
+                ],
+                cwd=str(root), capture_output=True, text=True, encoding="utf-8",
+                errors="replace", check=False,
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+            sidecar = json.loads((root / "rsi-handoff.json").read_text(encoding="utf-8"))
+            self.assertEqual(sidecar["schema_version"], "1.0")
+            self.assertEqual(sidecar["skill"], "ai-safety-auditor")
+            self.assertEqual(sidecar["outcome"], "REMEDIATE_BEFORE_PRODUCTION")
+            self.assertEqual(sidecar["gate"], "BLOCK")
+            self.assertTrue(sidecar["task_ids"])
+            self.assertTrue(sidecar["task_ids"][0].startswith("TASK-SAFETY-"))
+            self.assertEqual(sidecar["handoff"]["domain"], "ai_safety")
+            self.assertEqual(sidecar["handoff"]["from"]["id"], "ai-safety-auditor")
+            self.assertEqual(sidecar["handoff"]["to"]["id"], "ai-gouvernance-auditor")
+            self.assertTrue(any(f["ref"] == high_check["id"] for f in sidecar["handoff"]["findings"]))
+            art_paths = [art["path"] for art in sidecar["artifacts"]]
+            self.assertIn("eval.json", art_paths)
+            self.assertIn("tasks.md", art_paths)
+            self.assertTrue(sidecar["learning_candidates"])
+            drafts = [
+                json.loads(line)
+                for line in (root / "drafts.jsonl").read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            ]
+            self.assertEqual(drafts, sidecar["journal_events"])
+            self.assertEqual(drafts[0]["type"], "FINDING")
+            self.assertIn("TASK-SAFETY-01", (root / "tasks.md").read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Unit tests for modern-web-audit-gate validation, scanning, scoring, history, and reporting (pure ASCII)."""
 
+import json
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -127,6 +129,54 @@ class TestWebsiteAuditSkill(unittest.TestCase):
         self.assertIn("TASK-WEB-XX", text)
         self.assertIn('type: "backlog"', text)
         self.assertIn('"id": "modern-web-audit-gate"', text)
+
+    def test_rsi_profile_sidecar_and_journal_outputs(self) -> None:
+        profile = json.loads(
+            (SKILL_DIR / "resources" / "rsi-profile.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(profile["skill"], "modern-web-audit-gate")
+        self.assertEqual(profile["domain"], "web_audit")
+        self.assertEqual(profile["task_prefix"], "TASK-WEB")
+        self.assertTrue(all(profile["capabilities"].values()))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            findings = {"areas": {"01-technical-seo": {"Crawlability & Indexing": "FAIL"}}}
+            (root / "findings.json").write_text(json.dumps(findings), encoding="utf-8")
+            runner = SKILL_DIR / "scripts" / "report_builder.py"
+            res = subprocess.run(
+                [
+                    sys.executable, str(runner), "--findings", "findings.json", "--target", "demo",
+                    "--tasks-out", "tasks.md", "--out", "report.md",
+                    "--handoff-out", "rsi-handoff.json", "--journal-out", "drafts.jsonl",
+                ],
+                cwd=str(root), capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+
+            sidecar = json.loads((root / "rsi-handoff.json").read_text(encoding="utf-8"))
+            self.assertEqual(sidecar["schema_version"], "1.0")
+            self.assertEqual(sidecar["skill"], "modern-web-audit-gate")
+            self.assertEqual(sidecar["gate"], "BLOCK")
+            self.assertTrue(sidecar["task_ids"])
+            self.assertTrue(sidecar["task_ids"][0].startswith("TASK-WEB-"))
+            self.assertEqual(sidecar["handoff"]["type"], "backlog")
+            self.assertEqual(sidecar["handoff"]["domain"], "web_audit")
+            self.assertEqual(sidecar["handoff"]["from"]["id"], "modern-web-audit-gate")
+            art_paths = [art["path"] for art in sidecar["artifacts"]]
+            self.assertIn("tasks.md", art_paths)
+            self.assertIn("report.md", art_paths)
+            self.assertTrue(all(len(art["sha256"]) == 64 for art in sidecar["artifacts"]))
+            self.assertTrue(sidecar["learning_candidates"])
+            drafts = [
+                json.loads(line)
+                for line in (root / "drafts.jsonl").read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            ]
+            self.assertEqual(drafts, sidecar["journal_events"])
+            self.assertEqual(drafts[0]["type"], "FINDING")
+            self.assertEqual(drafts[0]["actor"]["id"], "modern-web-audit-gate")
+            self.assertIn("TASK-WEB-01", (root / "tasks.md").read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

@@ -12,9 +12,11 @@ from pathlib import Path
 SKILL_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SKILL_DIR / "scripts"))
 
+import governance_backlog  # noqa: E402
 import governance_scan  # noqa: E402
 
 SCANNER = SKILL_DIR / "scripts" / "governance_scan.py"
+BACKLOG = SKILL_DIR / "scripts" / "governance_backlog.py"
 
 
 class TestAiGouvernanceAuditer(unittest.TestCase):
@@ -160,6 +162,115 @@ class TestAiGouvernanceAuditer(unittest.TestCase):
         self.assertIn("reply <HO-ID>", skill_text)
         controls = (SKILL_DIR / "references" / "04-controls-checklist.md").read_text(encoding="utf-8")
         self.assertIn("python evals/handoff_bus.py inbox --to ai-gouvernance-auditor", controls)
+
+    def test_rsi_profile_observations_backlog_sidecar_and_journal(self) -> None:
+        profile = json.loads(
+            (SKILL_DIR / "resources" / "rsi-profile.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(profile["skill"], "ai-gouvernance-auditor")
+        self.assertEqual(profile["domain"], "ai_governance")
+        self.assertEqual(profile["task_prefix"], "TASK-GOV")
+        self.assertTrue(all(profile["capabilities"].values()))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            observations = {
+                "target": "demo-ai-system",
+                "observations": [
+                    {
+                        "domain": "inventory",
+                        "status": "PRESENT",
+                        "evidence": "docs/ai-inventory.md",
+                        "rationale": "Inventory exists and names an owner.",
+                    },
+                    {
+                        "domain": "human_oversight",
+                        "status": "ABSENT",
+                        "branch": "controls",
+                        "rationale": "No approval gate before high-impact actions.",
+                    },
+                    {
+                        "domain": "monitoring_audit",
+                        "status": "TO_VERIFY",
+                        "evidence": ["logs/audit.jsonl"],
+                        "rationale": "Logs exist but retention is unconfirmed.",
+                    },
+                ],
+            }
+            (root / "observations.json").write_text(json.dumps(observations), encoding="utf-8")
+            res = subprocess.run(
+                [
+                    sys.executable, str(BACKLOG), "--observations", "observations.json",
+                    "--out", "summary.json", "--tasks-out", "tasks.md",
+                    "--handoff-out", "rsi-handoff.json", "--journal-out", "drafts.jsonl",
+                ],
+                cwd=str(root), capture_output=True, text=True, encoding="utf-8",
+                errors="replace", check=False,
+            )
+            self.assertEqual(res.returncode, 0, res.stderr)
+            summary = json.loads((root / "summary.json").read_text(encoding="utf-8"))
+            self.assertEqual(summary["gate"], "WARN")
+            self.assertEqual(summary["outcome"], "GAPS_FOUND")
+            self.assertEqual(summary["summary"]["absent"], 1)
+            self.assertEqual(summary["summary"]["to_verify"], 1)
+
+            sidecar = json.loads((root / "rsi-handoff.json").read_text(encoding="utf-8"))
+            self.assertEqual(sidecar["schema_version"], "1.0")
+            self.assertEqual(sidecar["skill"], "ai-gouvernance-auditor")
+            self.assertEqual(sidecar["gate"], "WARN")
+            self.assertEqual(sidecar["task_ids"], ["TASK-GOV-01"])
+            self.assertEqual(sidecar["handoff"]["domain"], "ai_governance")
+            self.assertEqual(sidecar["handoff"]["from"]["id"], "ai-gouvernance-auditor")
+            self.assertEqual(sidecar["handoff"]["to"]["id"], "lead")
+            refs = {f["ref"] for f in sidecar["handoff"]["findings"]}
+            self.assertIn("human_oversight:ABSENT", refs)
+            self.assertIn("monitoring_audit:TO_VERIFY", refs)
+            art_paths = [art["path"] for art in sidecar["artifacts"]]
+            self.assertIn("summary.json", art_paths)
+            self.assertIn("tasks.md", art_paths)
+            self.assertTrue(sidecar["learning_candidates"])
+            drafts = [
+                json.loads(line)
+                for line in (root / "drafts.jsonl").read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            ]
+            self.assertEqual(drafts, sidecar["journal_events"])
+            self.assertEqual(drafts[0]["type"], "FINDING")
+            tasks_text = (root / "tasks.md").read_text(encoding="utf-8")
+            self.assertIn("TASK-GOV-01", tasks_text)
+            self.assertIn("Human Oversight", tasks_text)
+
+            # All-present observations yield ALLOW and no backlog items.
+            ok_payload = {
+                "target": "demo-ai-system",
+                "observations": [{"domain": "inventory", "status": "PRESENT"}],
+            }
+            ok_data = governance_backlog.build_result(
+                ok_payload,
+                governance_backlog.validate_observations(ok_payload, self.catalog),
+                [],
+            )
+            self.assertEqual(ok_data["gate"], "ALLOW")
+            self.assertEqual(ok_data["outcome"], "OBSERVATIONS_RECORDED")
+
+            # Invalid domain/status are rejected without writing outputs.
+            invalid = {
+                "target": "demo",
+                "observations": [{"domain": "not-a-domain", "status": "ABSENT"}],
+            }
+            (root / "invalid.json").write_text(json.dumps(invalid), encoding="utf-8")
+            bad = subprocess.run(
+                [sys.executable, str(BACKLOG), "--observations", "invalid.json"],
+                cwd=str(root), capture_output=True, text=True, encoding="utf-8",
+                errors="replace", check=False,
+            )
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn("[FAIL]", bad.stderr)
+            with self.assertRaises(ValueError):
+                governance_backlog.validate_observations(
+                    {"observations": [{"domain": "inventory", "status": "BOGUS"}]},
+                    self.catalog,
+                )
 
 
 if __name__ == "__main__":

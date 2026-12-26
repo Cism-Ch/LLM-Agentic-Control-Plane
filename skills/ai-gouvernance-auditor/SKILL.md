@@ -94,3 +94,12 @@ Supporting assets:
 2. **Observations** by branch (Regulation, Standards & frameworks, Roles, Controls) with `PRESENT` / `ABSENT` / `TO_VERIFY` and evidence paths.
 3. **Governance strategy:** target operating model, quick wins vs structural work, 30/60/90-day roadmap, owners, KPIs, review cadence.
 4. **Open questions & disclaimer.**
+
+---
+
+## 7. RSI Integration (Lightweight, Optional)
+
+- **Profile:** Machine-readable contract in [rsi-profile.json](./resources/rsi-profile.json) (`domain: ai_governance`, `task_prefix: TASK-GOV`, `record_prefix: GOV`, `capabilities`).
+- **Observations backlog ([governance_backlog.py](./scripts/governance_backlog.py)):** Takes a JSON payload `{"target": "...", "observations": [{"domain": "<control-domain-id>", "status": "PRESENT|ABSENT|TO_VERIFY|NOT_APPLICABLE", "branch": "<optional branch id>", "evidence": "...", "rationale": "...", "action": "..."}]}` validated against `resources/governance-controls.json`. Only `ABSENT` observations generate `TASK-GOV-XX` items (`--tasks-out`); the gate is non-blocking (`WARN` if any `ABSENT`, else `ALLOW`). Never edit `docs/TASKS.md` directly; merge after `python evals/rsi_orchestrator.py --rollover`.
+- **Handoff sidecar (`--handoff-out`)** and **journal drafts (`--journal-out`)** follow the pack RSI interop contract: pass `handoff` to `python evals/handoff_bus.py emit --file <draft.json>` and append drafts via `python evals/memory_journal.py append --file <drafts.jsonl>`.
+- **Inbox:** `python evals/handoff_bus.py inbox --to ai-gouvernance-auditor` surfaces incoming safety handoffs (domain `ai_safety`).

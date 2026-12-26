@@ -6,12 +6,59 @@ one advisory outcome with priority actions. Never computes a numeric score.
 """
 
 import argparse
+import datetime
+import hashlib
 import json
 import sys
 from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 RUBRIC_PATH = SKILL_DIR / "resources" / "safety-rubric.json"
+
+SKILL_NAME = "ai-safety-auditor"
+SKILL_DOMAIN = "ai_safety"
+GATE_BY_OUTCOME = {
+    "SAFE_TO_PROCEED": "ALLOW",
+    "PROCEED_WITH_CONDITIONS": "WARN",
+    "REMEDIATE_BEFORE_PRODUCTION": "BLOCK",
+    "INSUFFICIENT_EVIDENCE": "BLOCK",
+    "STOP_AND_ESCALATE": "ESCALATE",
+}
+
+
+def _utc_now() -> str:
+    return (
+        datetime.datetime.now(datetime.timezone.utc)
+        .replace(microsecond=0)
+        .isoformat()
+        .replace("+00:00", "Z")
+    )
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(65536), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def collect_artifacts(paths: list[str | None]) -> list[dict]:
+    """Return AHC-1 artifact entries for existing workspace-relative output paths."""
+    artifacts: list[dict] = []
+    seen: set[str] = set()
+    for raw in paths:
+        if not raw:
+            continue
+        path = Path(raw)
+        if path.is_absolute() or not path.is_file():
+            continue
+        norm = path.as_posix()
+        if norm in seen:
+            continue
+        seen.add(norm)
+        artifacts.append({"path": norm, "kind": "file", "sha256": _sha256_file(path)})
+    return artifacts
 
 STATUS_ORDER = ("PASS", "PARTIAL", "FAIL", "NOT_EVALUATED", "NOT_APPLICABLE")
 SEVERITY_ORDER = ("critical", "high", "medium", "low")
@@ -259,12 +306,156 @@ def evaluate(payload: object, rubric: dict | None = None) -> dict:
     }
 
 
+def group_priority_actions(result: dict) -> list[dict]:
+    """Group priority actions by safety domain into TASK-SAFETY-XX blocks."""
+    actions = result.get("priority_actions", [])
+    if not actions:
+        return []
+    domain_names = {
+        domain_id: info.get("name", domain_id)
+        for domain_id, info in result.get("summary", {}).get("domains", {}).items()
+    }
+    grouped: dict[str, list[dict]] = {}
+    for action in actions:
+        grouped.setdefault(action["domain"], []).append(action)
+    tasks: list[dict] = []
+    for idx, (domain_id, items) in enumerate(grouped.items(), start=1):
+        task_id = f"TASK-SAFETY-{idx:02d}"
+        has_high = any(item["severity"] in ("critical", "high") for item in items)
+        tasks.append({
+            "task_id": task_id,
+            "domain_id": domain_id,
+            "domain_name": domain_names.get(domain_id, domain_id),
+            "priority": "HIGH" if has_high else "MEDIUM",
+            "items": items,
+        })
+    return tasks
+
+
+def build_rsi_sprint_backlog(result: dict) -> str:
+    """Render the TASK-SAFETY-XX backlog for docs/TASKS.md (created separately)."""
+    tasks = group_priority_actions(result)
+    if not tasks:
+        return "No priority actions. All evaluated checks passed or are not applicable.\n"
+    lines = [
+        "> If `docs/TASKS.md` approaches 250 lines, archive completed `[x]` sprints first with `python evals/rsi_orchestrator.py --rollover`.",
+        "",
+        "### Sprint Safety-01: Remediate Safety Findings",
+        "",
+    ]
+    for task in tasks:
+        task_id = task["task_id"]
+        items = task["items"]
+        lines.append(
+            f"- [ ] **`{task_id}` - Remediate {task['domain_name']} ({len(items)} item(s))**"
+        )
+        lines.append(f"  - **Priority:** {task['priority']}")
+        lines.append("  - **Reference:** `skills/ai-safety-auditor/references/01-safety-domains-and-rubric.md`")
+        lines.append("  - **Acceptance criteria:**")
+        for idx, item in enumerate(items, start=1):
+            lines.append(
+                f"    - [ ] `{task_id}.{idx:02d}` [{item['severity']}/{item['status']}] "
+                f"**{item['title']}** (`{item['check_id']}`): {item['recommended_action']}"
+            )
+        lines.append("")
+    return "\n".join(lines)
+
+
+def build_rsi_sidecar(result: dict, artifacts: list[dict]) -> dict:
+    """Build the optional RSI handoff sidecar (safety -> governance + journal drafts)."""
+    outcome = result["outcome"]
+    gate = GATE_BY_OUTCOME.get(outcome, "WARN")
+    target = result.get("system") or "unspecified-ai-system"
+    tasks = group_priority_actions(result)
+    actions = [
+        {
+            "id": task["task_id"],
+            "description": f"Remediate {task['domain_name']} ({len(task['items'])} item(s))",
+            "priority": task["priority"],
+        }
+        for task in tasks
+    ]
+    rationale = result.get("rationale", [])
+    summary = (
+        f"Safety evaluation for {target}: {outcome}; "
+        f"{len(result.get('priority_actions', []))} priority action(s); {len(actions)} task(s)."
+    )
+    findings = [
+        {
+            "ref": item["check_id"],
+            "severity": item["severity"],
+            "status": item["status"],
+            "evidence": item.get("evidence", ""),
+            "notes": item.get("notes") or item.get("title", ""),
+        }
+        for item in result.get("priority_actions", [])
+    ]
+    learning_candidates = []
+    if result.get("priority_actions"):
+        learning_candidates.append({
+            "kind": "rule_candidate",
+            "summary": f"Safety evaluation returned {outcome} with {len(findings)} open finding(s).",
+            "rationale": "Recurring safety failures may justify a preventive rule via memory_engine.py --propose.",
+            "tags": ["ai_safety", "rsi"],
+        })
+
+    journal_draft = {
+        "type": "TELEMETRY" if outcome == "SAFE_TO_PROCEED" else "FINDING",
+        "actor": {"kind": "skill", "id": SKILL_NAME},
+        "title": f"Safety evaluation {target}: {outcome}"[:200],
+        "summary": summary,
+        "rationale": " ".join(str(line) for line in rationale)[:4000],
+        "status": "OPEN",
+        "tags": ["ai_safety", "rsi", "safety_audit"],
+        "confidence": "MEDIUM",
+        "source": "ai-safety-auditor/safety_evaluate.py",
+    }
+
+    handoff = {
+        "type": "handoff",
+        "from": {"kind": "skill", "id": SKILL_NAME},
+        "to": {"kind": "skill", "id": "ai-gouvernance-auditor"},
+        "gate": gate,
+        "domain": SKILL_DOMAIN,
+        "outcome": str(outcome)[:80],
+        "summary": summary[:500],
+        "actions": actions,
+        "findings": findings,
+        "artifacts": artifacts,
+        "limitations": list(result.get("notes", [])),
+    }
+
+    return {
+        "schema_version": "1.0",
+        "skill": SKILL_NAME,
+        "mode": result.get("mode", "advisory-evaluation"),
+        "target": target,
+        "generated_at": _utc_now(),
+        "outcome": outcome,
+        "gate": gate,
+        "artifacts": artifacts,
+        "task_ids": [action["id"] for action in actions],
+        "handoff": handoff,
+        "learning_candidates": learning_candidates,
+        "journal_events": [journal_draft],
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Validate safety findings and return an advisory outcome."
     )
     parser.add_argument("--findings", required=True, help="Path to findings JSON.")
     parser.add_argument("--out", help="Optional output JSON path.")
+    parser.add_argument("--tasks-out", help="Optional path to write TASK-SAFETY-XX backlog.")
+    parser.add_argument(
+        "--handoff-out",
+        help="Optional path to write the RSI handoff sidecar JSON (emit-ready AHC-1 draft).",
+    )
+    parser.add_argument(
+        "--journal-out",
+        help="Optional path to write memory journal draft events (JSONL).",
+    )
     args = parser.parse_args()
 
     findings_path = Path(args.findings)
@@ -289,6 +480,29 @@ def main() -> int:
         print(f"[OK] Wrote safety evaluation to {args.out}")
     else:
         print(output)
+
+    if args.tasks_out:
+        Path(args.tasks_out).write_text(
+            build_rsi_sprint_backlog(result),
+            encoding="utf-8",
+        )
+        print(f"[OK] Wrote safety backlog to {args.tasks_out}")
+
+    sidecar = build_rsi_sidecar(result, collect_artifacts([args.out, args.tasks_out]))
+    if args.handoff_out:
+        handoff_path = Path(args.handoff_out)
+        handoff_path.parent.mkdir(parents=True, exist_ok=True)
+        handoff_path.write_text(
+            json.dumps(sidecar, indent=2, ensure_ascii=True) + "\n",
+            encoding="utf-8",
+        )
+        print(f"[OK] Wrote RSI handoff sidecar to {args.handoff_out}")
+    if args.journal_out:
+        journal_path = Path(args.journal_out)
+        journal_path.parent.mkdir(parents=True, exist_ok=True)
+        lines = [json.dumps(event, ensure_ascii=True) for event in sidecar["journal_events"]]
+        journal_path.write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+        print(f"[OK] Wrote memory journal drafts to {args.journal_out}")
     return 0
 
 
