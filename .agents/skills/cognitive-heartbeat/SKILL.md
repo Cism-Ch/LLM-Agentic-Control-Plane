@@ -31,12 +31,14 @@ Executes cross-project rule aggregation, technical debt auditing, and consensus 
 python path/to/cognitive-rsi-ops/cli.py heartbeat
 ```
 
-### D. Aggregate Open Cross-Skill Handoffs (`AHC-1`)
-During each heartbeat cycle, inspect open handoff threads:
+### D. Aggregate Open Cross-Skill Handoffs (`AHC-1`) & Memory Journal
+During each heartbeat cycle, inspect open handoff threads and open memory entries:
 ```bash
 python evals/handoff_bus.py list --open --json
+python evals/memory_journal.py summary --json
+python evals/memory_journal.py list --open --json
 ```
-Report `Handoffs: N open (M to <skill>)` from `--pulse`, escalate `ESCALATED` threads, and record unresolved handoffs as cross-project debt in hub deliberation notes. Never mutate existing manifests; reply through `python evals/handoff_bus.py reply <HO-ID> --outcome ACKNOWLEDGED|RESOLVED|ESCALATED --summary "..."`.
+Report `Handoffs: N open (M to <skill>)` from `--pulse` plus open journal entries (`FINDING`/`QUESTION`/`ESCALATED`), escalate `ESCALATED` threads and unresolved high-impact entries, and record unresolved handoffs/journal items as cross-project debt in hub deliberation notes. Never mutate existing manifests or journal files directly; reply through `python evals/handoff_bus.py reply <HO-ID> --outcome ACKNOWLEDGED|RESOLVED|ESCALATED --summary "..."` and resolve entries through `python evals/memory_journal.py resolve <MEM-ID> --status RESOLVED --note "..."`. The skill is a read-only aggregator: `resources/rsi-profile.json` (`domain: cognitive_heartbeat`, `task_prefix: TASK-HB`, `record_prefix: HB`, `capabilities` all `false`) declares that it emits no backlog, handoff, or journal drafts.
 
 ---
 

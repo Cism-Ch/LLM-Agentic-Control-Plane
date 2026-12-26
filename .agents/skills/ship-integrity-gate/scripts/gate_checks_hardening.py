@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Runtime hardening, HTTP security headers, ORM pool bounds, and perimeter WAF
-checks (Check 9 — `runtimeHardening` / SIG009) for Ship Integrity Gate (v2.2.0):
+checks (Check 9 - `runtimeHardening` / SIG009) for Ship Integrity Gate (v2.2.0):
   9.1 [R-PAT-04] Runtime anti-patterns: eval(), new Function(), unsanitized
       dangerouslySetInnerHTML, and personal host path leaks.
   9.2 HTTP Security Headers in next.config.{ts,mjs,js,cjs} (CSP, HSTS,
@@ -101,7 +101,7 @@ def audit_runtime_hardening(
     workspace_roots: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """
-    Check 9 — Audits runtime anti-patterns ([R-PAT-04]), Next.js HTTP security
+    Check 9 - Audits runtime anti-patterns ([R-PAT-04]), Next.js HTTP security
     headers, ORM connection pool bounds ([R-DB-02]), and perimeter WAF matcher
     coverage ([R-SEC-06]) across the repo root and discovered monorepo workspaces.
     """

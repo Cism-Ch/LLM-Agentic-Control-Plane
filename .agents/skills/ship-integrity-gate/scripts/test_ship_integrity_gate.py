@@ -17,6 +17,7 @@ from unittest.mock import MagicMock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import gate_osv
+import gate_rsi
 import ship_integrity_gate as sig
 from gate_config import is_path_ignored
 
@@ -1515,6 +1516,141 @@ class TestShipIntegrityGateAHC1(unittest.TestCase):
         self.assertIn("evals/handoff_bus.py emit --file", text)
         self.assertIn("evals/handoff_bus.py reply <HO-ID>", text)
         self.assertIn("AHC-1 Gate Handoff", text)
+
+
+class TestShipIntegrityGateRSI(unittest.TestCase):
+    """Verify RSI profile, gate mapping, backlog, sidecar and journal outputs."""
+
+    @staticmethod
+    def _report(statuses: dict[str, str], *, passed: bool | None = None, strict: bool = False) -> dict[str, Any]:
+        checks: dict[str, Any] = {}
+        for name in gate_rsi.CHECK_ORDER:
+            status = statuses.get(name, "OK")
+            checks[name] = {
+                "status": status,
+                "message": f"{name} {status}",
+                "count": 0,
+                "items": [],
+            }
+        if passed is None:
+            passed = not any(s in ("FAIL",) or (strict and s == "WARN") for s in statuses.values())
+        return {
+            "gate": "ship-integrity-gate",
+            "version": sig.GATE_VERSION,
+            "passed": passed,
+            "strict": strict,
+            "diff_only": False,
+            "staged": False,
+            "checks": checks,
+        }
+
+    def test_rsi_profile_contract(self) -> None:
+        profile_path = (
+            Path(__file__).resolve().parent.parent / "resources" / "rsi-profile.json"
+        )
+        profile = json.loads(profile_path.read_text(encoding="utf-8"))
+        self.assertEqual(profile["schema_version"], "1.0")
+        self.assertEqual(profile["skill"], "ship-integrity-gate")
+        self.assertEqual(profile["domain"], "ship_integrity")
+        self.assertEqual(profile["task_prefix"], "TASK-SHIP")
+        self.assertEqual(profile["record_prefix"], "SHIP")
+        for cap in ("tasks_out", "handoff_out", "journal_out"):
+            self.assertIs(profile["capabilities"][cap], True)
+
+    def test_gate_mapping_allow_warn_block_escalate(self) -> None:
+        self.assertEqual(gate_rsi.classify_gate(self._report({})), ("ALLOW", "PASS"))
+        self.assertEqual(
+            gate_rsi.classify_gate(self._report({"public_assets": "WARN"})),
+            ("WARN", "PASS_WITH_WARNINGS"),
+        )
+        self.assertEqual(
+            gate_rsi.classify_gate(
+                self._report({"public_assets": "WARN"}, passed=False, strict=True)
+            ),
+            ("BLOCK", "FAIL"),
+        )
+        self.assertEqual(
+            gate_rsi.classify_gate(self._report({"server_security": "FAIL"})),
+            ("BLOCK", "FAIL"),
+        )
+        self.assertEqual(
+            gate_rsi.classify_gate(self._report({"secrets": "FAIL"})),
+            ("ESCALATE", "ESCALATED"),
+        )
+        cve_report = self._report({"dependency_cves": "FAIL"})
+        cve_report["checks"]["dependency_cves"]["items"] = [
+            {"id": "GHSA-1", "package": "pkg", "version": "1.0.0", "severity": "CRITICAL", "fixed": "1.0.1"}
+        ]
+        self.assertEqual(gate_rsi.classify_gate(cve_report), ("ESCALATE", "ESCALATED"))
+        cve_report["checks"]["dependency_cves"]["items"][0]["severity"] = "HIGH"
+        self.assertEqual(gate_rsi.classify_gate(cve_report), ("BLOCK", "FAIL"))
+        mig_report = self._report({"db_migrations": "FAIL"})
+        mig_report["checks"]["db_migrations"]["items"] = [
+            {"file": "migrations/001.sql", "line": 1, "rule": "destructive-sql", "message": "DROP TABLE"}
+        ]
+        self.assertEqual(gate_rsi.classify_gate(mig_report), ("ESCALATE", "ESCALATED"))
+        mig_report["checks"]["db_migrations"]["items"][0]["rule"] = "supabase-missing-rls"
+        self.assertEqual(gate_rsi.classify_gate(mig_report), ("BLOCK", "FAIL"))
+
+    def test_clean_sidecar_uses_telemetry_and_no_tasks(self) -> None:
+        sidecar = gate_rsi.build_rsi_sidecar(self._report({}), "target", [])
+        self.assertEqual(sidecar["gate"], "ALLOW")
+        self.assertEqual(sidecar["task_ids"], [])
+        self.assertEqual(sidecar["journal_events"][0]["type"], "TELEMETRY")
+        self.assertEqual(sidecar["handoff"]["type"], "gate")
+        self.assertEqual(sidecar["handoff"]["domain"], "ship_integrity")
+
+    def test_cli_writes_tasks_sidecar_and_journal_outputs(self) -> None:
+        repo_root = Path(__file__).resolve().parents[4]
+        script = repo_root / ".agents" / "skills" / "ship-integrity-gate" / "scripts" / "ship_integrity_gate.py"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _init_git_repo(root)
+            public = root / "public"
+            public.mkdir()
+            (public / "hero.png").write_bytes(b"x" * (2048 * 1024))
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(script),
+                    "--cwd",
+                    str(root),
+                    "--skip-cve",
+                    "--max-asset-kb",
+                    "1",
+                    "--tasks-out",
+                    "backlog.md",
+                    "--handoff-out",
+                    "rsi-handoff.json",
+                    "--journal-out",
+                    "drafts.jsonl",
+                ],
+                cwd=str(root),
+                capture_output=True,
+                text=True,
+                timeout=60,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr + proc.stdout)
+            backlog = (root / "backlog.md").read_text(encoding="utf-8")
+            self.assertIn("TASK-SHIP-01", backlog)
+            self.assertIn("public/hero.png", backlog)
+
+            sidecar = json.loads((root / "rsi-handoff.json").read_text(encoding="utf-8"))
+            self.assertEqual(sidecar["skill"], "ship-integrity-gate")
+            self.assertEqual(sidecar["gate"], "WARN")
+            self.assertEqual(sidecar["task_ids"], ["TASK-SHIP-01"])
+            self.assertEqual(sidecar["handoff"]["gate"], "WARN")
+            self.assertEqual(sidecar["handoff"]["from"]["id"], "ship-integrity-gate")
+            self.assertEqual(sidecar["artifacts"][0]["path"], "backlog.md")
+            self.assertEqual(len(sidecar["artifacts"][0]["sha256"]), 64)
+            self.assertEqual(sidecar["journal_events"][0]["type"], "FINDING")
+
+            drafts = [
+                json.loads(line)
+                for line in (root / "drafts.jsonl").read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            ]
+            self.assertEqual(drafts, sidecar["journal_events"])
 
 
 if __name__ == "__main__":

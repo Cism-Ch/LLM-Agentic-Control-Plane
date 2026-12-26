@@ -277,7 +277,7 @@ def format_report_markdown(report: dict[str, Any]) -> str:
         scope = "full-repo"
 
     lines = [
-        f"## Ship Integrity Gate — **{verdict}** (`{scope}`)",
+        f"## Ship Integrity Gate - **{verdict}** (`{scope}`)",
         "",
         "| Check | Status | Details |",
         "| :--- | :---: | :--- |",
@@ -309,7 +309,7 @@ def format_report_markdown(report: dict[str, Any]) -> str:
     if sec["items"]:
         lines.extend(["", "### Secret Findings"])
         for item in sec["items"][:10]:
-            lines.append(f"- `{item['file']}:{item['line']}` — {item['type']}")
+            lines.append(f"- `{item['file']}:{item['line']}` - {item['type']}")
     if assets["items"]:
         lines.extend(["", "### Oversized Public Assets"])
         for item in assets["items"][:10]:
@@ -317,36 +317,36 @@ def format_report_markdown(report: dict[str, Any]) -> str:
     if n1["items"]:
         lines.extend(["", "### Potential DB / I/O N+1 Loops"])
         for hit in n1["items"][:10]:
-            lines.append(f"- `{hit['file']}:{hit['line']}` — `{hit['sample']}`")
+            lines.append(f"- `{hit['file']}:{hit['line']}` - `{hit['sample']}`")
     if lcp["pages"] or lcp.get("hints"):
         lines.extend(["", "### Modified UI Pages (LCP Advisory)"])
         for page in lcp["pages"][:10]:
             lines.append(f"- `{page}`")
         for hint in (lcp.get("hints") or [])[:10]:
             lines.append(
-                f"- `{hint['file']}:{hint['line']}` (`{hint['rule']}`) — {hint['message']}"
+                f"- `{hint['file']}:{hint['line']}` (`{hint['rule']}`) - {hint['message']}"
             )
     if srv["items"]:
         lines.extend(["", "### Server & Webhook Security"])
         for item in srv["items"][:10]:
             lines.append(
-                f"- `{item['file']}:{item['line']}` (`{item['rule']}`) — {item['message']}"
+                f"- `{item['file']}:{item['line']}` (`{item['rule']}`) - {item['message']}"
             )
     if mig["items"]:
         lines.extend(["", "### Database Migrations & RLS"])
         for item in mig["items"][:10]:
             lines.append(
-                f"- `{item['file']}:{item['line']}` (`{item['rule']}`) — {item['message']}"
+                f"- `{item['file']}:{item['line']}` (`{item['rule']}`) - {item['message']}"
             )
     if env["items"]:
         lines.extend(["", "### Environment Variable Sync"])
         for item in env["items"][:10]:
-            lines.append(f"- `{item['file']}:{item['line']}` — {item['message']}")
+            lines.append(f"- `{item['file']}:{item['line']}` - {item['message']}")
     if hard["items"]:
         lines.extend(["", "### Runtime, Headers & Perimeter Hardening"])
         for item in hard["items"][:10]:
             lines.append(
-                f"- `{item['file']}:{item['line']}` (`{item['rule']}`) — {item['message']}"
+                f"- `{item['file']}:{item['line']}` (`{item['rule']}`) - {item['message']}"
             )
 
     return "\n".join(lines)
@@ -401,7 +401,7 @@ def format_report_github(report: dict[str, Any]) -> str:
         )
 
     for page in lcp["pages"]:
-        msg = _escape_gh_value("Modified UI page — verify LCP before final release")
+        msg = _escape_gh_value("Modified UI page - verify LCP before final release")
         lines.append(f"::notice file={page},title=UI LCP Check::{msg}")
     for hint in lcp.get("hints") or []:
         lines.append(
@@ -476,7 +476,7 @@ def format_report_sarif(report: dict[str, Any]) -> str:
                 fix_part = f" (fix: >={v['fixed']})" if v.get("fixed") else ""
                 msg = (
                     f"{v.get('id', 'CVE')}: {v.get('package', 'pkg')}@{v.get('version', '*')}"
-                    f" [{v.get('severity', 'HIGH')}]{fix_part} — {v.get('summary') or cve['message']}"
+                    f" [{v.get('severity', 'HIGH')}]{fix_part} - {v.get('summary') or cve['message']}"
                 )
                 results.append(
                     _make_sarif_result(
@@ -492,7 +492,7 @@ def format_report_sarif(report: dict[str, Any]) -> str:
                 _make_sarif_result("SIG001", cve_level, cve["message"], fallback_lock, 1)
             )
 
-    # 2. Secret Shield (SIG002) — strictly NO snippet/raw secret values!
+    # 2. Secret Shield (SIG002) - strictly NO snippet/raw secret values!
     sec = checks["secrets"]
     if sec["status"] in ("FAIL", "WARN", "INFO"):
         sec_level = _status_to_sarif_level(sec["status"])
@@ -546,7 +546,7 @@ def format_report_sarif(report: dict[str, Any]) -> str:
                 _make_sarif_result(
                     "SIG005",
                     lcp_level,
-                    "Modified UI page — verify Largest Contentful Paint (LCP) before release.",
+                    "Modified UI page - verify Largest Contentful Paint (LCP) before release.",
                     page,
                     1,
                 )

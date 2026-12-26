@@ -36,10 +36,10 @@ Cism-AI-Skill-Pack/
 
 ## Root Governance Skills Installed
 
-- `response-integrity-auditor`: Adversarial, fact-grounded audit gate for plans, code, and artifacts (AHC-1 gate handoff).
-- `cognitive-persona-arbiter`: Anti-drift cognitive regulation and epistemic calibration.
-- `ship-integrity-gate`: 9-check pre-commit/pre-release security & performance gate (AHC-1 gate handoff).
-- `cognitive-heartbeat`: RSI operational heartbeat tracking (aggregates open AHC-1 handoff threads).
+- `response-integrity-auditor`: Adversarial, fact-grounded audit gate for plans, code, and artifacts (AHC-1 gate handoff; RSI profile + deterministic `scripts/response_sidecar.py` helper for `TASK-RESP-XX` backlog, sidecar and journal drafts).
+- `cognitive-persona-arbiter`: Anti-drift cognitive regulation and epistemic calibration (RSI profile + `--handoff-out`/`--journal-out` on `--record`).
+- `ship-integrity-gate`: 9-check pre-commit/pre-release security & performance gate (AHC-1 gate handoff; RSI profile + `--tasks-out`/`--handoff-out`/`--journal-out`; Agensi package and release ZIP synced).
+- `cognitive-heartbeat`: RSI operational heartbeat tracking (read-only aggregator of open AHC-1 handoff threads and open memory journal entries; RSI profile with `capabilities: false`).
 
 ## Cross-Skill Handoffs (AHC-1)
 
@@ -73,6 +73,15 @@ python skills/ai-safety-auditor/scripts/safety_evaluate.py --findings safety-fin
 python skills/ai-gouvernance-auditor/scripts/governance_backlog.py --observations observations.json \
   --tasks-out gov-backlog.md --handoff-out rsi-handoff.json --journal-out journal-drafts.jsonl
 
+# Native RSI mirrors (byte-synced from their source repos under .agents/skills/)
+python .agents/skills/ship-integrity-gate/scripts/ship_integrity_gate.py \
+  --tasks-out ship-backlog.md --handoff-out rsi-handoff.json --journal-out journal-drafts.jsonl
+python .agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --record \
+  --mode deterministic --override true --bottlenecks instruction_conflict \
+  --sycophancy-blocked false --confidence 0.93 --handoff-out rsi-handoff.json --journal-out journal-drafts.jsonl
+python .agents/skills/response-integrity-auditor/scripts/response_sidecar.py --findings response-findings.json \
+  --tasks-out resp-backlog.md --handoff-out rsi-handoff.json --journal-out journal-drafts.jsonl
+
 # Merge outputs through the host protocol (never edit docs/TASKS.md or docs/memory/ directly)
 python evals/rsi_orchestrator.py --rollover
 python evals/memory_journal.py append --file journal-drafts.jsonl
@@ -80,6 +89,7 @@ python evals/memory_journal.py validate
 python evals/memory_journal.py render
 ```
 
+- **Mirrored native RSI skills:** `ship-integrity-gate` (`TASK-SHIP`/`SHIP`, gate `ALLOW|WARN|BLOCK|ESCALATE`), `cognitive-persona-arbiter` (`TASK-ARB`/`ARB`, no `--tasks-out`, gate mapping on arbitration), `response-integrity-auditor` (`TASK-RESP`/`RESP`, deterministic helper), and `cognitive-heartbeat` (`TASK-HB`/`HB`, read-only aggregator, `capabilities` all `false`). Each ships `resources/rsi-profile.json`; `validate_pack.py` validates the 4 mirrors (profile contract, `SKILL.md` < 200 lines, pure ASCII scripts, valid links).
 - **Sidecar (`rsi-handoff.json`):** `schema_version`, `skill`, `mode`, `target`, `generated_at`, `outcome`, `gate`, `artifacts` (with `sha256`), `task_ids`, `handoff` (emit-ready AHC-1 draft), `learning_candidates`, `journal_events`.
 - **Memory Journal (`docs/memory/journal.jsonl`):** Append-only `DECISION`, `FINDING`, `LESSON`, `QUESTION`, `TELEMETRY`, `STATUS` events; status is derived via `supersedes`; `docs/memory/MEMORY.md` is generated with `render`. Detailed local run telemetry appends to gitignored `.agents/telemetry/telemetry_history.jsonl`.
 
@@ -92,6 +102,6 @@ python evals/rsi_orchestrator.py --pulse
 # Sync modular pack skills into .agents/skills/ for local activation
 python scripts/sync_skills.py
 
-# Validate all modular skills and .agents/skills/ sync parity
+# Validate all modular skills, .agents/skills/ sync parity and the 4 native RSI mirrors
 python scripts/validate_pack.py
 ```

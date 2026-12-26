@@ -1,20 +1,14 @@
 ---
 name: response-integrity-auditor
 description: >-
-  Performs an adversarial, fact-grounded audit of a plan, architecture,
-  implementation, or bug fix to detect blind spots, inconsistencies,
-  hallucinations, and hidden assumptions. Activate when the user requests a
-  critical review ("review blind spots and inconsistencies", "critical audit",
-  "pre-mortem", `/response-integrity-auditor`) or before delivering high-risk
-  work (security/auth/RLS, irreversible DB migrations, structural architecture,
-  sensitive bug fixes). Also activate before executing an externally visible or
-  irreversible action (push, release, destructive migration, data deletion,
-  deploy, send/payment) to anticipate its consequences. Also activate for
-  RAG-backed responses (indirect prompt injection, citation provenance) and
-  supply-chain checks of packages, URLs, models, images, skills, MCP servers,
-  commands and configs (slopsquatting, unpinned or malicious artifacts). Do not
-  activate on trivial tasks (typos, style tweaks, small local edits, general
-  conceptual questions).
+  Performs an adversarial, fact-grounded audit of a plan, architecture, implementation, or bug fix to detect blind spots,
+  inconsistencies, hallucinations, and hidden assumptions. Activate on critical review requests ("review blind spots and
+  inconsistencies", "critical audit", "pre-mortem", `/response-integrity-auditor`) or before high-risk work (security/auth/RLS,
+  irreversible DB migrations, structural architecture, sensitive bug fixes), and before externally visible or irreversible actions
+  (push, release, destructive migration, data deletion, deploy, send/payment) to anticipate consequences. Also activate for RAG-backed
+  responses (indirect prompt injection, citation provenance) and supply-chain checks of packages, URLs, models, images, skills, MCP
+  servers, commands and configs (slopsquatting, unpinned or malicious artifacts). Do not activate on trivial tasks (typos, style
+  tweaks, small local edits, general conceptual questions).
 ---
 
 # Response Integrity Auditor
@@ -22,8 +16,6 @@ description: >-
 Structural audit protocol designed to neutralize native LLM biases (confirmation
 bias, confidence smoothing, autoregressive anchoring, cosmetic patching, dropped
 requirements, and gratuitous nitpicking).
-
----
 
 ## 1. The 6 Non-Negotiable Invariants
 
@@ -40,21 +32,17 @@ requirements, and gratuitous nitpicking).
 3. **Extraction Before Judgment (Anti-Anchoring)** — Extract atomic claims
    first (**capped at the top 10–15 most critical** by irreversibility risk),
    then emit the **Final Verdict at the very end of the report**.
-4. **Escalate Blocking Business Decisions (`P2`)** — Never silently decide an
-   irreversible trade-off (security, data model, cost, public contract,
-   structural UX). Escalate it as a closed question (`Option A` vs `Option B`).
+4. **Escalate Blocking Business Decisions (`P2`)** — Never silently decide an irreversible
+   trade-off (security, data model, cost, public contract, structural UX); escalate it as a
+   closed question (`Option A` vs `Option B`).
 5. **Unified Impact-Based Severity Scale**:
    - `P0` **Blocker**: factual contradiction, certain bug, security flaw, data loss.
-   - `P1` **Major**: cross-step inconsistency, likely edge case, symptomatic fix,
-     dropped requirement, or unverified critical `[HYPOTHESIS]`.
-   - `P2` **Business Decision**: strictly unresolved blocking product/domain
-     decisions requiring user arbitration.
+   - `P1` **Major**: cross-step inconsistency, likely edge case, symptomatic fix, dropped
+     requirement, or unverified critical `[HYPOTHESIS]`.
+   - `P2` **Business Decision**: unresolved blocking product/domain decisions requiring user arbitration.
    - `P3` *(Nitpick / style)*: **omitted by default**.
-6. **Right to a `PASS` Verdict** — If no proven `P0`/`P1`/`P2` exists (with
-   grounding or execution proof), return **`PASS`**. Never invent defects to
-   justify the audit.
-
----
+6. **Right to a `PASS` Verdict** — If no proven `P0`/`P1`/`P2` exists (with grounding or
+   execution proof), return **`PASS`**. Never invent defects.
 
 ## 2. Conditional Routing (Progressive Disclosure)
 
@@ -67,10 +55,9 @@ execution mode. Never load all modules by default.
 | :--- | :--- |
 | An externally visible or irreversible action is imminent and not yet executed (push, release, destructive migration, delete, deploy, send/payment) | [consequence-anticipation.md](./references/consequence-anticipation.md) |
 
-> Pre-Action is not an artifact audit: it runs **before execution**, uses the
-> compact Go/No-Go block from its module, and hands off to the applicable audit
-> mode only once the action is executed. While the action is pending, it takes
-> priority over the audit modes below.
+> Pre-Action is not an artifact audit: it runs **before execution**, uses the compact Go/No-Go block
+> from its module, and hands off to the applicable audit mode once the action is executed. While
+> pending, it takes priority over the audit modes below.
 
 ### A. By Audit Target
 
@@ -98,15 +85,13 @@ execution mode. Never load all modules by default.
 > *explicitly requested mode* > *Multi-Agent* (if critical task and subagents
 > available) > *Debug / Pre-mortem* > *Standard*.
 
----
-
 ## 3. Three-Pass Workflow
 
 > **Materialized Artifact Prerequisite**: audits only run against an existing,
-> concrete deliverable (written plan, files on disk, or `git diff`). If no
-> deliverable exists yet, write/materialize it first, then run the audit (never
-> audit a "phantom draft"). **Exception**: Pre-Action mode (§2.0) runs against
-> the planned action itself, before execution, not against a deliverable.
+> concrete deliverable (written plan, files on disk, or `git diff`). If none
+> exists yet, write/materialize it first, then run the audit (never audit a
+> "phantom draft"). **Exception**: Pre-Action mode (§2.0) runs against the
+> planned action itself, before execution.
 
 1. **Pass 1 — Extraction & Grounding**: extract the **top 10–15 most critical
    claims** (state any truncated secondary scope), check against facts, and tag
@@ -120,8 +105,6 @@ execution mode. Never load all modules by default.
    - **Self-audit on produced work**: fix verifiable `P0`/`P1` issues (then
      re-ground edited files), **keep all unverifiable critical `[HYPOTHESIS]`
      (`P1`) explicitly visible**, and surface every `P2` as a closed question.
-
----
 
 ## 4. Deterministic Verdict Table & Output Format (Verdict Last)
 
@@ -163,20 +146,31 @@ end of Pass 3. During self-audits, briefly summarize fixed & re-grounded
 <1-line justification strictly matching the deterministic verdict table.>
 ```
 
-### AHC-1 Gate Handoff (`evals/handoff_bus.py`)
+### AHC-1 Gate Handoff & Optional RSI Interop
 
-When the host repository provides `evals/handoff_bus.py`, publish the verdict as an immutable AHC-1 manifest (`docs/handoffs/HO-YYYYMMDD-NNNN.json`):
+When the host repository provides `evals/handoff_bus.py`, publish the verdict as
+an immutable AHC-1 manifest (`docs/handoffs/HO-YYYYMMDD-NNNN.json`) via:
 
 ```bash
 python evals/handoff_bus.py emit --file response-audit-handoff.json
 ```
 
 - `type: "gate"`, `from: {"kind": "skill", "id": "response-integrity-auditor"}`, `to: {"kind": "agent", "id": "lead"}`, `domain: "response_integrity"`.
-- `gate`: `ALLOW` (`PASS`), `WARN` (`PASS WITH RESERVATIONS`), `BLOCK` (`BLOCKED`), or `ESCALATE` (unresolved `P2` requiring owner arbitration); `outcome`: `PASS`, `PASS_WITH_RESERVATIONS`, `BLOCKED`, or `ESCALATED`.
-- `findings`: residual `P0`/`P1`/`P2` entries (keep `[VERIFIED]`/`[HYPOTHESIS]` tags in `notes`); `artifacts`: existing workspace-relative report files (hashed by `emit`); omit `task_id` unless the task exists in `docs/TASKS.md`.
-- Replies use `python evals/handoff_bus.py reply <HO-ID> --outcome ACKNOWLEDGED|RESOLVED|ESCALATED --summary "..."`; a `BLOCK`/`ESCALATE` gate stays escalated until a human decision or a verified re-run resolves the thread.
+- `gate`: `ALLOW` (`PASS`), `WARN` (`PASS WITH RESERVATIONS`), `BLOCK` (`BLOCKED`), or `ESCALATE` (unresolved `P2` needing owner arbitration); `outcome`: `PASS`, `PASS_WITH_RESERVATIONS`, `BLOCKED`, or `ESCALATED`.
+- `findings`: residual `P0`/`P1`/`P2` entries (keep `[VERIFIED]`/`[HYPOTHESIS]` tags in `evidence`/`notes`); `artifacts`: existing workspace-relative files (hashed by `emit`); omit `task_id` unless the task exists in `docs/TASKS.md`.
+- Replies use `python evals/handoff_bus.py reply <HO-ID> --outcome ACKNOWLEDGED|RESOLVED|ESCALATED --summary "..."`; a `BLOCK`/`ESCALATE` gate stays escalated until a human decision or verified re-run resolves it.
 
----
+Optional RSI helper ([resources/rsi-profile.json](./resources/rsi-profile.json):
+`domain: response_integrity`, `task_prefix: TASK-RESP`, `record_prefix: RESP`):
+
+```bash
+python .agents/skills/response-integrity-auditor/scripts/response_sidecar.py \
+  --findings findings.json --tasks-out backlog.md \
+  --handoff-out rsi-handoff.json --journal-out journal-drafts.jsonl
+```
+
+- **Input (`findings.json`)**: `target`, `mode`, `proof_level`, optional `verdict`, `findings[]` (`severity`: `P0|P1|P2`, `proof`: `VERIFIED|HYPOTHESIS`, `location`, `title`, `detail`, `action`). The helper derives the verdict and rejects a declared `verdict` that contradicts it.
+- **Outputs**: `--tasks-out` writes standalone `TASK-RESP-XX` items; `--handoff-out` writes `rsi-handoff.json` (emit-ready AHC-1 `handoff` draft, `task_ids`, hashed `artifacts`, `learning_candidates`, `journal_events`); `--journal-out` writes JSONL drafts for `python evals/memory_journal.py append --file journal-drafts.jsonl`. Skills never edit `docs/TASKS.md` or `docs/memory/` directly.
 
 ## 5. Structured Content Modules (RAG & Supply Chain)
 

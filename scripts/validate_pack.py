@@ -15,10 +15,16 @@ PROFILE_REQUIRED_KEYS = (
 )
 PROFILE_REQUIRED_CAPABILITIES = ("tasks_out", "handoff_out", "journal_out")
 MAX_SKILL_MD_LINES = 200
+MIRRORED_RSI_SKILLS = (
+    "ship-integrity-gate",
+    "cognitive-persona-arbiter",
+    "response-integrity-auditor",
+    "cognitive-heartbeat",
+)
 
 
-def validate_rsi_profile(skill_dir: Path) -> list[str]:
-    """Validate resources/rsi-profile.json machine-readable RSI profile."""
+def validate_profile_file(skill_dir: Path) -> list[str]:
+    """Validate the resources/rsi-profile.json contract for a skill directory."""
     errors: list[str] = []
     name = skill_dir.name
     profile_path = skill_dir / "resources" / "rsi-profile.json"
@@ -53,7 +59,17 @@ def validate_rsi_profile(skill_dir: Path) -> list[str]:
                 errors.append(f"[{name}] rsi-profile.json capabilities missing '{cap}'")
             elif not isinstance(caps[cap], bool):
                 errors.append(f"[{name}] rsi-profile.json capabilities.{cap} must be boolean")
+    return errors
 
+
+def validate_rsi_profile(skill_dir: Path) -> list[str]:
+    """Validate resources/rsi-profile.json and its .agents/skills/ sync parity."""
+    errors = validate_profile_file(skill_dir)
+    name = skill_dir.name
+    raw_path = skill_dir / "resources" / "rsi-profile.json"
+    if not raw_path.exists():
+        return errors
+    raw = raw_path.read_text(encoding="utf-8")
     synced_profile = AGENT_SKILLS_DIR / name / "resources" / "rsi-profile.json"
     if not synced_profile.exists():
         errors.append(f"[{name}] rsi-profile.json not synced to .agents/skills/{name}/")
@@ -63,8 +79,8 @@ def validate_rsi_profile(skill_dir: Path) -> list[str]:
     return errors
 
 
-def validate_single_skill(skill_dir: Path) -> list[str]:
-    """Validate frontmatter, relative links, pure ASCII scripts, and sync parity."""
+def validate_skill_md(skill_dir: Path, check_sync: bool) -> list[str]:
+    """Validate SKILL.md frontmatter, line budget, and relative links."""
     errors: list[str] = []
     name = skill_dir.name
     skill_md = skill_dir / "SKILL.md"
@@ -96,6 +112,20 @@ def validate_single_skill(skill_dir: Path) -> list[str]:
         if not (skill_dir / rel).resolve().exists():
             errors.append(f"[{name}] Broken relative link in SKILL.md: {rel}")
 
+    if check_sync:
+        synced_md = AGENT_SKILLS_DIR / name / "SKILL.md"
+        if not synced_md.exists():
+            errors.append(f"[{name}] Not synced to .agents/skills/{name}/ (run scripts/sync_skills.py)")
+        elif synced_md.read_text(encoding="utf-8") != text:
+            errors.append(f"[{name}] Out of sync with .agents/skills/{name}/SKILL.md (run scripts/sync_skills.py)")
+    return errors
+
+
+def validate_single_skill(skill_dir: Path) -> list[str]:
+    """Validate frontmatter, relative links, pure ASCII scripts, and sync parity."""
+    errors = validate_skill_md(skill_dir, check_sync=True)
+    name = skill_dir.name
+
     for py_file in skill_dir.rglob("*.py"):
         content = py_file.read_text(encoding="utf-8", errors="ignore")
         for idx, line in enumerate(content.splitlines(), start=1):
@@ -104,14 +134,25 @@ def validate_single_skill(skill_dir: Path) -> list[str]:
                 errors.append(f"[{name}] Non-ASCII character in {rel_py}:{idx}")
                 break
 
-    synced_md = AGENT_SKILLS_DIR / name / "SKILL.md"
-    if not synced_md.exists():
-        errors.append(f"[{name}] Not synced to .agents/skills/{name}/ (run scripts/sync_skills.py)")
-    elif synced_md.read_text(encoding="utf-8") != text:
-        errors.append(f"[{name}] Out of sync with .agents/skills/{name}/SKILL.md (run scripts/sync_skills.py)")
-
     errors.extend(validate_rsi_profile(skill_dir))
 
+    return errors
+
+
+def validate_mirrored_rsi_skill(skill_dir: Path) -> list[str]:
+    """Validate a mirrored native RSI skill under .agents/skills/."""
+    errors = validate_skill_md(skill_dir, check_sync=False)
+    name = skill_dir.name
+
+    for py_file in skill_dir.rglob("*.py"):
+        content = py_file.read_text(encoding="utf-8", errors="ignore")
+        for idx, line in enumerate(content.splitlines(), start=1):
+            if any(ord(ch) > 127 for ch in line):
+                rel_py = py_file.relative_to(ROOT_DIR)
+                errors.append(f"[{name}] Non-ASCII character in {rel_py}:{idx}")
+                break
+
+    errors.extend(validate_profile_file(skill_dir))
     return errors
 
 
@@ -129,12 +170,22 @@ def main() -> int:
     for d in skill_dirs:
         all_errors.extend(validate_single_skill(d))
 
+    for name in MIRRORED_RSI_SKILLS:
+        mirror_dir = AGENT_SKILLS_DIR / name
+        if not mirror_dir.is_dir():
+            all_errors.append(f"[{name}] Missing mirrored RSI skill in .agents/skills/{name}/")
+            continue
+        all_errors.extend(validate_mirrored_rsi_skill(mirror_dir))
+
     if all_errors:
         for err in all_errors:
             print(f"[FAIL] {err}")
         return 1
 
-    print(f"[PASS] Pack validated: {len(skill_dirs)} modular skill(s) clean and synced.")
+    print(
+        f"[PASS] Pack validated: {len(skill_dirs)} modular skill(s) and "
+        f"{len(MIRRORED_RSI_SKILLS)} RSI mirror(s) clean and synced."
+    )
     return 0
 
 

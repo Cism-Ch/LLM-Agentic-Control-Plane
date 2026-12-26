@@ -99,6 +99,9 @@ python .agents/skills/ship-integrity-gate/scripts/ship_integrity_gate.py --insta
 | `--format {text,json,markdown,github,sarif}` | Output format (`--json` alias supported). |
 | `--skip-cve` | Skip dependency CVE audit. |
 | `--delegate-rsi` | Delegate to `evals/rsi_orchestrator.py --sprint-gate` when present. |
+| `--tasks-out <path>` | Write standalone `TASK-SHIP-XX` RSI backlog. |
+| `--handoff-out <path>` | Write `rsi-handoff.json` sidecar (emit-ready AHC-1 draft). |
+| `--journal-out <path>` | Write memory journal draft events (JSONL). |
 
 For `.shipgate.json` v2 schema, baseline rules, and GitHub Action usage, read
 [references/config-schema.md](./references/config-schema.md).
@@ -112,6 +115,12 @@ For `.shipgate.json` v2 schema, baseline rules, and GitHub Action usage, read
    python .agents/skills/ship-integrity-gate/scripts/test_ship_integrity_gate.py -v
    ```
 
+## RSI Interop (Optional)
+
+- **Profile:** [resources/rsi-profile.json](./resources/rsi-profile.json) (`domain: ship_integrity`, `task_prefix: TASK-SHIP`, `record_prefix: SHIP`, `handoff_target: lead`).
+- `--tasks-out` writes a standalone `TASK-SHIP-XX` backlog; `--handoff-out` writes `rsi-handoff.json` (`handoff` emit-ready AHC-1 draft, `task_ids`, `artifacts` with `sha256`, `learning_candidates`, `journal_events`); `--journal-out` writes JSONL journal drafts.
+- Skills never edit `docs/TASKS.md` or `docs/memory/` directly: merge after `python evals/rsi_orchestrator.py --rollover`, `python evals/handoff_bus.py emit --file <handoff-draft.json>`, and `python evals/memory_journal.py append --file <drafts.jsonl>`.
+
 ## AHC-1 Gate Handoff (`docs/handoffs/`)
 
 When the host repository provides `evals/handoff_bus.py`, publish the gate verdict as an immutable AHC-1 manifest (`docs/handoffs/HO-YYYYMMDD-NNNN.json`):
@@ -121,7 +130,7 @@ python evals/handoff_bus.py emit --file ship-gate-handoff-draft.json
 ```
 
 - Use `type: "gate"`, `from: {"kind": "skill", "id": "ship-integrity-gate"}`, `to: {"kind": "agent", "id": "lead"}`, `domain: "ship_integrity"`.
-- Map `outcome` (`PASS`, `FAIL`, or `ESCALATED`) and `gate`: `ALLOW` on a clean pass; `WARN` for non-strict warnings; `BLOCK` on any `[FAIL]`, `--strict` warning, secret/CVE, or destructive migration; `ESCALATE` for a critical secret/CVE/migration requiring owner arbitration or human resolution.
+- Map `gate`: `ALLOW` on a clean pass (`outcome: "PASS"`); `WARN` for non-strict warnings (`outcome: "PASS_WITH_WARNINGS"`); `BLOCK` on other `[FAIL]` checks or `--strict` warnings (`outcome: "FAIL"`); `ESCALATE` for a failed Secret Shield, CRITICAL CVE, or destructive SQL migration requiring owner arbitration/rotation (`outcome: "ESCALATED"`).
 - Record failed/warned checks in `findings` with redacted evidence only (never raw secret values); reference existing workspace-relative JSON/SARIF reports in `artifacts` (hashed by `emit`).
 - Omit `task_id` unless the task exists in `docs/TASKS.md`; reply to follow-ups with `python evals/handoff_bus.py reply <HO-ID> --outcome ACKNOWLEDGED|RESOLVED|ESCALATED --summary "..."`. Never downgrade `BLOCK`/`ESCALATE` without a passing re-run or human resolution.
 

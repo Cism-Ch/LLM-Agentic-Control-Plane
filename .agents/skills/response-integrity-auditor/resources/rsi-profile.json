@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "skill": "response-integrity-auditor",
+  "domain": "response_integrity",
+  "task_prefix": "TASK-RESP",
+  "record_prefix": "RESP",
+  "handoff_target": "lead",
+  "capabilities": {
+    "tasks_out": true,
+    "handoff_out": true,
+    "journal_out": true
+  }
+}

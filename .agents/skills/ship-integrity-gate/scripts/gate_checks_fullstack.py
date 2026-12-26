@@ -68,7 +68,7 @@ WEBHOOK_VERIFY_RE = re.compile(
     r"\b(?:verify|verifySignature|constructEvent|constructEventAsync|Webhook|timingSafeEqual|createHmac)\s*\("
 )
 
-# Check 6.5 — Anti Open Redirect (CWE-601)
+# Check 6.5 - Anti Open Redirect (CWE-601)
 REDIRECT_PARAM_EXTRACT_RE = re.compile(
     r"""(?:const|let|var)\s+([A-Za-z0-9_]+)\s*=\s*[^\n;]*\bsearchParams(?:\.get\s*\(\s*['"](?:callbackUrl|returnTo|redirectTo|next)['"]\s*\)|\.(?:callbackUrl|returnTo|redirectTo|next)\b)"""
 )
@@ -79,7 +79,7 @@ REDIRECT_SAFE_GUARD_RE = re.compile(
     r"""(?:\.startsWith\s*\(\s*['"]/['"]\s*\)|\b(?:isSafeRedirect|sanitizeCallbackUrl|sanitizeRedirect|safeRedirect|validateRedirect|validateCallbackUrl)\s*\(|['"]//['"])"""
 )
 
-# Check 6.6 — Sensitive Data Exposure ([R-SEC-02])
+# Check 6.6 - Sensitive Data Exposure ([R-SEC-02])
 SENSITIVE_SELECT_RE = re.compile(
     r"\bselect\s*:\s*\{[^}]*\b(passwordHash|password_hash|hashedPassword|privateKey|secretKey)\s*:\s*true\b"
 )
@@ -87,13 +87,13 @@ SENSITIVE_JSON_RESPONSE_RE = re.compile(
     r"\bNextResponse\.json\s*\([^;\n]*\b(passwordHash|password_hash|hashedPassword|privateKey|secretKey|kycDocumentUrl)\b"
 )
 
-# Check 6.7 — S3 Object Storage Proxy & Private Streaming ([R-API-05])
+# Check 6.7 - S3 Object Storage Proxy & Private Streaming ([R-API-05])
 S3_COMMAND_RE = re.compile(r"\bnew\s+(PutObjectCommand|GetObjectCommand)\s*\(")
 S3_TRAVERSAL_GUARD_RE = re.compile(
     r"""(?:\.\.|\\\\|\\0|\b(?:sanitizeKey|validateS3Key|validateObjectKey|isSafeKey|normalizeS3Key)\s*\()"""
 )
 
-# Check 7.3 — Broad SQL Grants to client roles ([R-DB-05])
+# Check 7.3 - Broad SQL Grants to client roles ([R-DB-05])
 BROAD_SQL_GRANT_RE = re.compile(
     r"\bGRANT\s+(?:ALL(?:\s+PRIVILEGES)?|(?:(?:INSERT|UPDATE|DELETE|TRUNCATE|REFERENCES|TRIGGER)\s*,?\s*)+)\s+ON\b[^;]*\bTO\s+(?:[^;]*\b)?(anon|authenticated|PUBLIC)\b",
     re.IGNORECASE,
@@ -287,7 +287,7 @@ def audit_server_security(
     workspace_roots: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """
-    Check 6 — Audits Next.js / Full-Stack server boundaries, Server Actions, Webhooks & API routes:
+    Check 6 - Audits Next.js / Full-Stack server boundaries, Server Actions, Webhooks & API routes:
       1. 'use client' importing server-only DB/auth modules (non-bypassable inline).
       2. Per-function 'use server' checks (single & multi-line) for Auth guard AND Input Validation.
       3. Webhook route handlers missing cryptographic signature verification.
@@ -642,7 +642,7 @@ def audit_db_migrations(
     workspace_roots: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """
-    Check 7 — Audits SQL migrations (complete `;` statements across root & monorepo workspaces):
+    Check 7 - Audits SQL migrations (complete `;` statements across root & monorepo workspaces):
       1. Destructive SQL (DROP TABLE, DROP COLUMN, TRUNCATE, multi-line ADD COLUMN NOT NULL without DEFAULT).
       2. Cross-migration Supabase RLS check ensuring every active public table enables RLS.
     """
@@ -782,7 +782,7 @@ def audit_env_sync(
     workspace_roots: list[str] | None = None,
 ) -> tuple[str | None, list[dict[str, Any]]]:
     """
-    Check 8 — Verifies environment variables referenced in src/ (across repo root &
+    Check 8 - Verifies environment variables referenced in src/ (across repo root &
     monorepo workspaces) are documented in .env.example/.sample/.template/.schema
     and (when present) validated in src/env.ts. Strictly read-only on all .env* files.
     Returns (skip_reason_or_None, findings).

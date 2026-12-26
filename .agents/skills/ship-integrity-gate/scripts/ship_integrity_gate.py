@@ -83,6 +83,7 @@ from gate_config import (  # noqa: E402
 )
 from gate_formatters import render_report  # noqa: E402
 from gate_osv import compute_cvss_v3_score  # noqa: E402
+from gate_rsi import write_rsi_outputs  # noqa: E402
 from gate_scaffold import run_init_config, run_install_hook  # noqa: E402
 
 GATE_VERSION = "2.2.0"
@@ -711,6 +712,18 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Delegate to evals/rsi_orchestrator.py --sprint-gate if present (exclusive with standalone flags)",
     )
+    parser.add_argument(
+        "--tasks-out",
+        help="Optional path to write standalone TASK-SHIP-XX RSI backlog.",
+    )
+    parser.add_argument(
+        "--handoff-out",
+        help="Optional path to write the RSI handoff sidecar JSON (emit-ready AHC-1 draft).",
+    )
+    parser.add_argument(
+        "--journal-out",
+        help="Optional path to write memory journal draft events (JSONL).",
+    )
     args = parser.parse_args(argv)
 
     root_dir = Path(args.cwd).resolve()
@@ -789,6 +802,8 @@ def main(argv: list[str] | None = None) -> int:
             incompatible.append("--init/--force")
         if args.install_hook or args.pre_push:
             incompatible.append("--install-hook/--pre-push")
+        if args.tasks_out or args.handoff_out or args.journal_out:
+            incompatible.append("--tasks-out/--handoff-out/--journal-out")
         if incompatible:
             flags = ", ".join(incompatible)
             print(
@@ -836,6 +851,15 @@ def main(argv: list[str] | None = None) -> int:
     except (ConfigError, ValueError) as exc:
         print(f"[ERROR] {exc}", file=sys.stderr)
         return 2
+
+    if args.tasks_out or args.handoff_out or args.journal_out:
+        write_rsi_outputs(
+            report,
+            str(root_dir),
+            tasks_out=args.tasks_out,
+            handoff_out=args.handoff_out,
+            journal_out=args.journal_out,
+        )
 
     return 0 if report["passed"] else 1
 

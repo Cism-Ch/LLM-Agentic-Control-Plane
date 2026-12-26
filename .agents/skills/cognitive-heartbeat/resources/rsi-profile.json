@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "skill": "cognitive-heartbeat",
+  "domain": "cognitive_heartbeat",
+  "task_prefix": "TASK-HB",
+  "record_prefix": "HB",
+  "handoff_target": "lead",
+  "capabilities": {
+    "tasks_out": false,
+    "handoff_out": false,
+    "journal_out": false
+  }
+}
