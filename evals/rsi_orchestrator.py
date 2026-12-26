@@ -211,7 +211,7 @@ def run_evaluation(attempt: int, quick: bool = True) -> bool:
         return False
 
 def parse_active_tasks(include_just_closed: bool = True) -> list[dict]:
-    """Extracts currently active [-] tasks (or optionally the just-closed topmost [x] sprint task pre-commit) from docs/TASKS.md."""
+    """Extracts currently active [-] tasks (or optionally the most recently listed [x] sprint task pre-commit) from docs/TASKS.md."""
     if not TASKS_PATH.exists():
         return []
 
@@ -260,7 +260,7 @@ def parse_active_tasks(include_just_closed: bool = True) -> list[dict]:
     if active_tasks:
         return active_tasks
     if include_just_closed:
-        return closed_sprint_tasks[:1]
+        return closed_sprint_tasks[-1:]
     return []
 
 def parse_blocked_tasks() -> list[dict]:

@@ -9,14 +9,14 @@
 
 En production, les agents IA échouent rarement par manque de capacité générative ; ils échouent par **absence de contrôle système** : perte d'état entre sessions, dérive cognitive (complaisance, affirmations non prouvées), amnésie architecturale, communication inter-agents non vérifiée, et absence de vérifications déterministes avant livraison.
 
-**L-A-C-P (`LLM-Agentic-Control-Plane`)** résout ces 5 défaillances structurelles en fournissant un plan de contrôle modulaire composé de **5 sous-systèmes** vérifiables.
+**L-A-C-P (`LLM-Agentic-Control-Plane`)** résout ces 5 défaillances structurelles en fournissant un plan de contrôle modulaire composé de **5 sous-systèmes** vérifiables et d'un registre unifié de **9 skills** sous `skills/<name>/` (5 pack-authored : `modern-web-audit-gate`, `repo-readiness`, `ai-gouvernance-auditor`, `ai-safety-auditor`, `mcp-skill-supply-chain-gate` ; 4 native-sourced : `ship-integrity-gate`, `cognitive-persona-arbiter`, `response-integrity-auditor`, `cognitive-heartbeat`). Chaque skill est synchronisé à l'identique dans `.agents/skills/<name>/` par `scripts/sync_skills.py` et contrôlé par `scripts/validate_pack.py`.
 
 ```mermaid
 flowchart TB
     K["1. Noyau d'Orchestration (Kernel)<br/>TASKS.md + rsi_orchestrator.py"] --> R["3. Régulation Cognitive (Runtime Guard)<br/>cognitive-persona-arbiter + response-integrity-auditor"]
     K --> M["4. Mémoire Persistante (Memory Subsystem)<br/>memory_journal.py + memory_engine.py + cognitive-heartbeat"]
     R --> B["2. Bus IPC Inter-Agents (AHC-1)<br/>handoff_bus.py (JSON immuable + sha256 + threads)"]
-    B --> V["5. Verifiers Déterministes (Syscalls)<br/>ship-integrity-gate | modern-web-audit-gate | repo-readiness | ai-safety-auditor | ai-gouvernance-auditor"]
+    B --> V["5. Verifiers Déterministes (Syscalls)<br/>ship-integrity-gate | modern-web-audit-gate | repo-readiness | mcp-skill-supply-chain-gate | ai-safety-auditor | ai-gouvernance-auditor"]
     V --> K
 ```
 
@@ -66,9 +66,22 @@ flowchart TB
   - **`ship-integrity-gate` :** gate pré-commit/release (CVE OSV.dev, secrets, assets, N+1, LCP, RLS, Server Actions).
   - **`modern-web-audit-gate` :** audit web en 10 domaines / 60 contrôles, score `/100`, delta historique et backlog RSI.
   - **`repo-readiness` :** checklist de publication GitHub (12 points Launch, 5 Extra Credit non bloquants, 4 piliers Repo Health bloquants).
+  - **`mcp-skill-supply-chain-gate` :** gate statique de chaîne d'approvisionnement pour skills tierces et serveurs MCP (baseline Python AST/heuristiques/MCP hygiène + orchestration optionnelle Cisco Skill Scanner & NVIDIA SkillSpector, sortie SARIF 2.1.0, handoff `ai-safety-auditor`).
   - **`ai-safety-auditor` :** évaluation de sûreté IA (8 domaines / 38 contrôles) avec handoff vers la gouvernance.
   - **`ai-gouvernance-auditor` :** cartographie consultative multi-juridictions (EU/US/UK) et feuille de route de gouvernance.
 - **Objectif :** Remplacer l'estimation subjective du LLM par des mesures reproductibles, auditables et bloquantes quand la sécurité ou la qualité l'exigent.
+
+---
+
+### Registre Modulaire & Distribution Multi-Cibles (*Transversal*)
+
+- **Problème résolu :** Sans source unique ni canal de déploiement contrôlé, les skills divergent entre dépôts, les miroirs sont édités à la main et la propagation vers les projets cibles devient non reproductible.
+- **Mécanisme dans L-A-C-P :**
+  - **Source de vérité unique (`skills/<name>/`) :** les 9 skills (5 pack-authored + 4 native-sourced) sont authored dans le registre modulaire ; `.agents/skills/<name>/` n'est qu'un miroir identique (caches exclus).
+  - **Validation (`scripts/validate_pack.py`) :** contrôle parité miroir, `resources/rsi-profile.json`, frontmatter et `< 200` lignes de `SKILL.md`, liens relatifs, scripts Python pure ASCII, et présence des 4 skills natifs dans le registre.
+  - **Distribution (`scripts/sync_skills.py`) :** `--sync-to <dir|git-url>` (clone temporaire des cibles distantes, commit/push uniquement si changement), `--init-target <new-dir>`, `--sync-targets`, `--sync-all` via le registre local gitignoré `.agents/telemetry/skill_sync_targets.json`. Caches exclus ; garde-fous sur symlinks, dépôt pack, racine/home, dossiers système/credentials et URLs avec credentials ; `--dry-run` et `--skill <name>` disponibles.
+  - **Mise à jour amont (`--refresh-native`, `--native-source NAME=SOURCE`) :** récupère les changements des dépôts sources natifs dans `skills/<name>/` puis resynchronise immédiatement le miroir `.agents/skills/<name>/`.
+- **Objectif :** Garantir une source unique, des miroirs vérifiés et un déploiement uniforme et auditable des 9 skills vers tout projet local ou distant.
 
 ---
 
@@ -80,4 +93,14 @@ flowchart TB
 | **IPC Bus** | Contrats inter-agents immuables | `evals/handoff_bus.py` (`AHC-1`, `sha256`, threads) |
 | **Runtime Guard** | Anti-dérive & preuve factuelle | `cognitive-persona-arbiter`, `response-integrity-auditor` |
 | **Memory** | Décisions durables & règles ciblées | `evals/memory_journal.py`, `evals/memory_engine.py`, `cognitive-heartbeat` |
-| **Syscalls / Verifiers** | Mesures déterministes & gates | `ship-integrity-gate`, `modern-web-audit-gate`, `repo-readiness`, `ai-safety-auditor`, `ai-gouvernance-auditor` |
+| **Syscalls / Verifiers** | Mesures déterministes & gates | `ship-integrity-gate`, `modern-web-audit-gate`, `repo-readiness`, `mcp-skill-supply-chain-gate`, `ai-safety-auditor`, `ai-gouvernance-auditor` |
+| **Registre & Distribution** | Source unique, miroirs & déploiement | `skills/<name>/`, `.agents/skills/<name>/`, `scripts/sync_skills.py`, `scripts/validate_pack.py` |
+
+---
+
+## Documents Liés
+
+- Catalogue des skills et commandes rapides : [`README.md`](../README.md)
+- Guide d'intégration RSI (profils, sidecars, journal, distribution) : [`docs/RSI_INTEROP.md`](RSI_INTEROP.md)
+- Registre des tâches : [`docs/TASKS.md`](TASKS.md)
+- Mémoire décisionnelle : [`docs/memory/MEMORY.md`](memory/MEMORY.md)
