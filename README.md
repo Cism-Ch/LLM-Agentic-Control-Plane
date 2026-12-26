@@ -1,6 +1,6 @@
 # Cism-AI-Skill-Pack
 
-Modular AI Agent Skill Pack governed by the **Agentic RSI Protocol (v0.4.0)** and root integrity/quality skills.
+Modular AI Agent Skill Pack governed by the **Agentic RSI Protocol (v0.4.0)** and root integrity/quality skills. Pack-level RSI interop layout, commands, and validation gates are documented in [`docs/RSI_INTEROP.md`](docs/RSI_INTEROP.md).
 
 ## Repository Architecture
 
@@ -21,7 +21,7 @@ Cism-AI-Skill-Pack/
 │   ├── ai-gouvernance-auditor/       # Skill #3: Consultative Multi-Jurisdiction AI Governance Audit
 │   └── ai-safety-auditor/            # Skill #4: Independent Evidence-Based AI Safety Evaluation (advisory)
 ├── scripts/                          # Pack-level tooling (modular skill sync)
-├── docs/                             # SSOT task tracking (TASKS.md)
+├── docs/                             # SSOT task tracking (TASKS.md) + RSI interop guide (RSI_INTEROP.md)
 └── evals/                            # RSI evaluation & security audit suite
 ```
 
@@ -57,6 +57,8 @@ python evals/handoff_bus.py validate
 ```
 
 ## Lightweight RSI Interop (Profiles, Sidecars & Memory Journal)
+
+Pack integration guide (profile locations, per-skill flags, mirror policy, sync and merge gates): [`docs/RSI_INTEROP.md`](docs/RSI_INTEROP.md). Canonical protocol contract: [`Agentic-RSI-Protocol/docs/RSI_INTEROP.md`](https://github.com/Cism-Ch/Agentic-RSI-Protocol/blob/main/docs/RSI_INTEROP.md).
 
 Each skill ships `resources/rsi-profile.json` (`schema_version`, `skill`, `domain`, `task_prefix`, `record_prefix`, `handoff_target`, `capabilities`) validated by `validate_pack.py` along with the `SKILL.md` < 200-line ceiling. Skills stay standalone-first; RSI outputs are optional:
 

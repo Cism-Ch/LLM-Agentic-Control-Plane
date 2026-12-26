@@ -25,6 +25,7 @@
 |                         |  |                         |  | [x] TASK-HANDOFF-03     |
 |                         |  |                         |  | [x] TASK-PACK-03..04    |
 |                         |  |                         |  | [x] TASK-PACK-05        |
+|                         |  |                         |  | [x] TASK-PACK-06        |
 +-------------------------+  +-------------------------+  +-------------------------+
 ```
 
@@ -60,6 +61,10 @@
   - **Target files:** `.agents/skills/ship-integrity-gate/`, `.agents/skills/cognitive-persona-arbiter/`, `.agents/skills/response-integrity-auditor/`, `.agents/skills/cognitive-heartbeat/`, `scripts/validate_pack.py`, `AGENTS.md`, `README.md`, `.agents/rules/modules/skill_pack.md`, `docs/memory/`
   - **Acceptance criteria:** the 4 native RSI skills are byte-synced from their source repos (no caches); each ships `resources/rsi-profile.json` and `SKILL.md` < 200 lines; `validate_pack.py` validates the 4 mirrors; all 3 eligible sidecars pass `handoff_bus.validate_manifest` and `memory_journal.validate_event`; `run_fullstack_eval.py` 100/100; `security_audit.py` and `--sprint-gate` pass.
 
+- [x] **`TASK-PACK-06` - Pack RSI Interop Integration Guide & Cross-Links**
+  - **Target files:** `docs/RSI_INTEROP.md`, `README.md`, `AGENTS.md`, `.agents/rules/modules/skill_pack.md`, `docs/TASKS.md`, `docs/memory/`
+  - **Acceptance criteria:** document pack layout, profile locations, 8-skill capability table, concrete `--tasks-out`/`--handoff-out`/`--journal-out` commands, host merge workflow, validation gates and mirror policy; link from README, AGENTS.md and skill_pack.md; `validate_pack.py`, `memory_journal.py validate`, `security_audit.py`, `--guardrail`, `--sprint-gate` and `run_fullstack_eval.py` 100/100 pass.
+
 ## Completed Tasks History
 
 | Date | Task ID | Title & Description | Created / Modified Files |
@@ -79,3 +84,4 @@
 | 2026-12-25 | `TASK-HANDOFF-02` | Adopted AHC-1 immutable handoff bus across modular and governance skills (`emit`/`inbox`/`reply`, `TASK-WEB-XX`/`TASK-GH-XX` backlog handoffs, `ALLOW|BLOCK|ESCALATE` gates, open-thread aggregation) + synced RSI engine | `AGENTS.md`, `README.md`, `skills/*/SKILL.md`, `skills/*/references/*`, `skills/*/evals/*`, `.agents/skills/*`, `docs/TASKS.md`, `evals/*` |
 | 2026-12-25 | `TASK-HANDOFF-03` | Upgraded the 4 governance skill source repos with AHC-1 handoffs (gate emit/reply, no silent downgrade, open-thread aggregation) and mirrored them into pack `.agents/skills/` | `.agents/skills/cognitive-heartbeat/*`, `.agents/skills/cognitive-persona-arbiter/*`, `.agents/skills/response-integrity-auditor/*`, `.agents/skills/ship-integrity-gate/*`, `docs/TASKS.md` |
 | 2026-12-26 | `TASK-PACK-05` | Mirrored RSI profiles, sidecars and journal drafts in the 4 native RSI skill repos; extended `validate_pack.py` to validate mirrors, profiles and `<200` line ceiling; synced into pack `.agents/skills/` | `.agents/skills/{ship-integrity-gate,cognitive-persona-arbiter,response-integrity-auditor,cognitive-heartbeat}/*`, `scripts/validate_pack.py`, `AGENTS.md`, `README.md`, `.agents/rules/modules/skill_pack.md`, `docs/memory/*`, `docs/TASKS.md` |
+| 2026-12-26 | `TASK-PACK-06` | Pack RSI Interop integration guide (layout, profile locations, 8-skill capability table, concrete CLI commands, host merge workflow, validation gates, mirror policy) linked from README, AGENTS.md and `skill_pack.md` (`[R-PACK-05]`) | `docs/RSI_INTEROP.md`, `README.md`, `AGENTS.md`, `.agents/rules/modules/skill_pack.md`, `docs/memory/*`, `docs/TASKS.md` |
