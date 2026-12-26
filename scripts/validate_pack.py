@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate all modular skills in skills/ and their .agents/skills/ sync parity (pure ASCII)."""
+"""Validate all modular skills in skills/ (including native RSI skills) and their .agents/skills/ sync parity (pure ASCII)."""
 
 import json
 import re
@@ -15,7 +15,7 @@ PROFILE_REQUIRED_KEYS = (
 )
 PROFILE_REQUIRED_CAPABILITIES = ("tasks_out", "handoff_out", "journal_out")
 MAX_SKILL_MD_LINES = 200
-MIRRORED_RSI_SKILLS = (
+NATIVE_RSI_SKILLS = (
     "ship-integrity-gate",
     "cognitive-persona-arbiter",
     "response-integrity-auditor",
@@ -139,20 +139,14 @@ def validate_single_skill(skill_dir: Path) -> list[str]:
     return errors
 
 
-def validate_mirrored_rsi_skill(skill_dir: Path) -> list[str]:
-    """Validate a mirrored native RSI skill under .agents/skills/."""
-    errors = validate_skill_md(skill_dir, check_sync=False)
-    name = skill_dir.name
-
-    for py_file in skill_dir.rglob("*.py"):
-        content = py_file.read_text(encoding="utf-8", errors="ignore")
-        for idx, line in enumerate(content.splitlines(), start=1):
-            if any(ord(ch) > 127 for ch in line):
-                rel_py = py_file.relative_to(ROOT_DIR)
-                errors.append(f"[{name}] Non-ASCII character in {rel_py}:{idx}")
-                break
-
-    errors.extend(validate_profile_file(skill_dir))
+def validate_native_registry() -> list[str]:
+    """Ensure the 4 native RSI skills stay in skills/ and have a .agents/skills/ mirror."""
+    errors: list[str] = []
+    for name in NATIVE_RSI_SKILLS:
+        if not (PACK_SKILLS_DIR / name).is_dir():
+            errors.append(f"[{name}] Missing native RSI skill in modular registry skills/{name}/")
+        if not (AGENT_SKILLS_DIR / name).is_dir():
+            errors.append(f"[{name}] Missing mirror in .agents/skills/{name}/")
     return errors
 
 
@@ -169,13 +163,7 @@ def main() -> int:
     all_errors: list[str] = []
     for d in skill_dirs:
         all_errors.extend(validate_single_skill(d))
-
-    for name in MIRRORED_RSI_SKILLS:
-        mirror_dir = AGENT_SKILLS_DIR / name
-        if not mirror_dir.is_dir():
-            all_errors.append(f"[{name}] Missing mirrored RSI skill in .agents/skills/{name}/")
-            continue
-        all_errors.extend(validate_mirrored_rsi_skill(mirror_dir))
+    all_errors.extend(validate_native_registry())
 
     if all_errors:
         for err in all_errors:
@@ -183,8 +171,8 @@ def main() -> int:
         return 1
 
     print(
-        f"[PASS] Pack validated: {len(skill_dirs)} modular skill(s) and "
-        f"{len(MIRRORED_RSI_SKILLS)} RSI mirror(s) clean and synced."
+        f"[PASS] Pack validated: {len(skill_dirs)} modular skill(s) (including "
+        f"{len(NATIVE_RSI_SKILLS)} native RSI skills) clean and synced."
     )
     return 0
 

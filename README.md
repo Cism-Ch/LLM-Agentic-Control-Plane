@@ -1,26 +1,33 @@
-# Cism-AI-Skill-Pack
+# LLM-Agentic-Control-Plane (L-A-C-P)
 
-Modular AI Agent Skill Pack governed by the **Agentic RSI Protocol (v0.4.0)** and root integrity/quality skills. Pack-level RSI interop layout, commands, and validation gates are documented in [`docs/RSI_INTEROP.md`](docs/RSI_INTEROP.md).
+> **Lead. Audit. Control. Prove.** — Architecture details in [`docs/LACP_ARCHITECTURE.md`](docs/LACP_ARCHITECTURE.md).
+
+Modular AI Agent Control Plane governed by the **Agentic RSI Protocol (v0.4.0)** and root integrity/quality skills. Pack-level RSI interop layout, commands, and validation gates are documented in [`docs/RSI_INTEROP.md`](docs/RSI_INTEROP.md).
 
 ## Repository Architecture
 
 ```text
-Cism-AI-Skill-Pack/
+LLM-Agentic-Control-Plane/
 ├── .agents/                          # Root governance & active workspace skills
 │   ├── prompts/                      # RSI specialist & meta-optimizer prompts
 │   ├── rules/                        # Immutable system_core & modular rules
-│   ├── skills/                       # Installed governance + synced pack skills
+│   ├── skills/                       # Synced mirrors of all 9 pack skills
 │   │   ├── cognitive-heartbeat/
 │   │   ├── cognitive-persona-arbiter/
 │   │   ├── response-integrity-auditor/
 │   │   └── ship-integrity-gate/
 │   └── workflows/                    # RSI workflows (/rsi-feature, /reset-rsi)
-├── skills/                           # Modular Pack Registry (1 directory = 1 skill)
+├── skills/                           # Modular Pack Registry (1 directory = 1 skill; 9 total)
 │   ├── modern-web-audit-gate/        # Skill #1: Comprehensive 10-Area Website Audit
 │   ├── repo-readiness/               # Skill #2: Pre-Push & GitHub Launch Readiness Gate
 │   ├── ai-gouvernance-auditor/       # Skill #3: Consultative Multi-Jurisdiction AI Governance Audit
-│   └── ai-safety-auditor/            # Skill #4: Independent Evidence-Based AI Safety Evaluation (advisory)
-├── scripts/                          # Pack-level tooling (modular skill sync)
+│   ├── ai-safety-auditor/            # Skill #4: Independent Evidence-Based AI Safety Evaluation (advisory)
+│   ├── mcp-skill-supply-chain-gate/  # Skill #5: Static Supply-Chain Gate for Skills & MCP Servers
+│   ├── ship-integrity-gate/          # Skill #6: Native RSI pre-commit/pre-release gate (modularized)
+│   ├── cognitive-persona-arbiter/    # Skill #7: Native RSI anti-drift cognitive regulation
+│   ├── response-integrity-auditor/   # Skill #8: Native RSI adversarial response audit
+│   └── cognitive-heartbeat/          # Skill #9: Native RSI operational heartbeat (read-only)
+├── scripts/                          # Pack-level tooling (modular sync, multi-target distribution, native refresh)
 ├── docs/                             # SSOT task tracking (TASKS.md) + RSI interop guide (RSI_INTEROP.md)
 └── evals/                            # RSI evaluation & security audit suite
 ```
@@ -33,8 +40,15 @@ Cism-AI-Skill-Pack/
 | 2 | `repo-readiness` | [skills/repo-readiness](skills/repo-readiness/SKILL.md) | Ready (v1.0.0) | Pre-push & GitHub launch readiness audit (12 Launch items, 5 non-blocking Extra Credit, 4 blocking Health Pillars). |
 | 3 | `ai-gouvernance-auditor` | [skills/ai-gouvernance-auditor](skills/ai-gouvernance-auditor/SKILL.md) | Ready (v1.0.0) | Consultative multi-jurisdiction AI governance audit (EU/US/UK laws, standards, roles, 12 control domains incl. AI safety handoff, evidence scanner, strategy roadmap - advisory only). |
 | 4 | `ai-safety-auditor` | [skills/ai-safety-auditor](skills/ai-safety-auditor/SKILL.md) | Ready (v1.0.0) | Independent advisory AI safety evaluation: 8 safety domains / 38 checks from the AI Safety Checklist (permissions, human-in-the-loop, audit logs, rate limits, data guardrails, fallback/fail-safes, review/testing, adversarial behavior), evidence scanner, deterministic findings evaluator, outcome + priority actions, governance handoff. |
+| 5 | `mcp-skill-supply-chain-gate` | [skills/mcp-skill-supply-chain-gate](skills/mcp-skill-supply-chain-gate/SKILL.md) | Ready (v1.0.0) | Static supply-chain security gate for third-party skills & MCP servers: zero-dependency offline baseline (Python AST, prompt-injection/exfiltration heuristics, MCP config hygiene, redacted secrets) + optional Cisco Skill Scanner & NVIDIA SkillSpector (OSV.dev) orchestration, SARIF 2.1.0 output, CI template, and RSI handoff to `ai-safety-auditor`. |
+| 6 | `ship-integrity-gate` | [skills/ship-integrity-gate](skills/ship-integrity-gate/SKILL.md) | Mirrored (native source) | 9-check pre-commit/pre-release security & performance gate (CVEs, secrets, assets, N+1, LCP, RLS, Server Actions, webhooks, migrations, env sync); AHC-1 gate handoff + RSI profile/sidecars. |
+| 7 | `cognitive-persona-arbiter` | [skills/cognitive-persona-arbiter](skills/cognitive-persona-arbiter/SKILL.md) | Mirrored (native source) | Anti-drift cognitive regulation, deterministic mode routing, sycophancy blocking, epistemic calibration; RSI profile + `--record` sidecar/journal outputs. |
+| 8 | `response-integrity-auditor` | [skills/response-integrity-auditor](skills/response-integrity-auditor/SKILL.md) | Mirrored (native source) | Adversarial, fact-grounded audit gate for plans, code, and artifacts; AHC-1 gate handoff + deterministic `scripts/response_sidecar.py` helper. |
+| 9 | `cognitive-heartbeat` | [skills/cognitive-heartbeat](skills/cognitive-heartbeat/SKILL.md) | Mirrored (native source) | RSI operational heartbeat tracking (read-only aggregator of open AHC-1 handoff threads and open memory journal entries; `capabilities` all `false`). |
 
-## Root Governance Skills Installed
+## Native RSI Skills (Now Modular)
+
+The 4 native RSI skills now live in the modular registry under `skills/<name>/`, are mirrored to `.agents/skills/<name>/` by `scripts/sync_skills.py`, and deploy to targets with `--sync-to`/`--init-target`/`--sync-all` like the other pack skills. `--refresh-native` pulls upstream updates from their native source repositories into `skills/<name>/` and refreshes the `.agents/skills/` mirrors.
 
 - `response-integrity-auditor`: Adversarial, fact-grounded audit gate for plans, code, and artifacts (AHC-1 gate handoff; RSI profile + deterministic `scripts/response_sidecar.py` helper for `TASK-RESP-XX` backlog, sidecar and journal drafts).
 - `cognitive-persona-arbiter`: Anti-drift cognitive regulation and epistemic calibration (RSI profile + `--handoff-out`/`--journal-out` on `--record`).
@@ -75,7 +89,7 @@ python skills/ai-safety-auditor/scripts/safety_evaluate.py --findings safety-fin
 python skills/ai-gouvernance-auditor/scripts/governance_backlog.py --observations observations.json \
   --tasks-out gov-backlog.md --handoff-out rsi-handoff.json --journal-out journal-drafts.jsonl
 
-# Native RSI mirrors (byte-synced from their source repos under .agents/skills/)
+# Native RSI skills (modularized under skills/, mirrored to .agents/skills/)
 python .agents/skills/ship-integrity-gate/scripts/ship_integrity_gate.py \
   --tasks-out ship-backlog.md --handoff-out rsi-handoff.json --journal-out journal-drafts.jsonl
 python .agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --record \
@@ -91,9 +105,22 @@ python evals/memory_journal.py validate
 python evals/memory_journal.py render
 ```
 
-- **Mirrored native RSI skills:** `ship-integrity-gate` (`TASK-SHIP`/`SHIP`, gate `ALLOW|WARN|BLOCK|ESCALATE`), `cognitive-persona-arbiter` (`TASK-ARB`/`ARB`, no `--tasks-out`, gate mapping on arbitration), `response-integrity-auditor` (`TASK-RESP`/`RESP`, deterministic helper), and `cognitive-heartbeat` (`TASK-HB`/`HB`, read-only aggregator, `capabilities` all `false`). Each ships `resources/rsi-profile.json`; `validate_pack.py` validates the 4 mirrors (profile contract, `SKILL.md` < 200 lines, pure ASCII scripts, valid links).
+- **Native RSI skills (modularized):** `ship-integrity-gate` (`TASK-SHIP`/`SHIP`, gate `ALLOW|WARN|BLOCK|ESCALATE`), `cognitive-persona-arbiter` (`TASK-ARB`/`ARB`, no `--tasks-out`, gate mapping on arbitration), `response-integrity-auditor` (`TASK-RESP`/`RESP`, deterministic helper), and `cognitive-heartbeat` (`TASK-HB`/`HB`, read-only aggregator, `capabilities` all `false`). Each lives in `skills/<name>/` and is mirrored to `.agents/skills/<name>/`; `validate_pack.py` validates all 9 skills (profiles, `SKILL.md` < 200 lines, pure ASCII scripts, valid links and mirror parity).
 - **Sidecar (`rsi-handoff.json`):** `schema_version`, `skill`, `mode`, `target`, `generated_at`, `outcome`, `gate`, `artifacts` (with `sha256`), `task_ids`, `handoff` (emit-ready AHC-1 draft), `learning_candidates`, `journal_events`.
 - **Memory Journal (`docs/memory/journal.jsonl`):** Append-only `DECISION`, `FINDING`, `LESSON`, `QUESTION`, `TELEMETRY`, `STATUS` events; status is derived via `supersedes`; `docs/memory/MEMORY.md` is generated with `render`. Detailed local run telemetry appends to gitignored `.agents/telemetry/telemetry_history.jsonl`.
+
+## Multi-Target Skill Distribution
+
+`scripts/sync_skills.py` distributes all 9 modular pack skills from `skills/` (5 pack-authored + 4 native RSI skills) into target repositories under `.agents/skills/<name>/`, excluding caches (`.git`, `__pycache__`, `*.pyc`, `.pytest_cache`):
+
+- `--sync-to <TARGET_DIR_OR_GIT_URL>`: update an existing local project directory, or clone a remote git repository, install the skills, commit, and push only when files changed.
+- `--init-target <NEW_TARGET_DIR>`: create a new local project directory and install all pack skills (remote targets must already exist).
+- `--sync-targets`: list locally registered targets (gitignored registry `.agents/telemetry/skill_sync_targets.json`).
+- `--sync-all`: re-distribute to every registered local or remote target.
+- `--refresh-native`: refresh the 4 native RSI skills in `skills/<name>/` from their source repositories, then sync `.agents/skills/<name>/` mirrors (`ship-integrity-gate`, `cognitive-persona-arbiter`, `response-integrity-auditor` have default remotes; pass `--native-source cognitive-heartbeat=<local-path-or-git-url>` for the heartbeat source, which has no remote).
+- `--skill <name>`: restrict the operation to one skill; `--dry-run`: preview without writing, committing, or pushing.
+
+Targets are resolved and validated (no symlinks, pack source repo, filesystem root/home, system/credential directories, or literal credentials in remote URLs). Custom skills already present in a target are preserved.
 
 ## Quick Commands
 
@@ -101,9 +128,19 @@ python evals/memory_journal.py render
 # Check RSI protocol status (includes memory journal counters)
 python evals/rsi_orchestrator.py --pulse
 
-# Sync modular pack skills into .agents/skills/ for local activation
+# Sync all 9 modular pack skills (including native RSI skills) into .agents/skills/ for local activation
 python scripts/sync_skills.py
 
-# Validate all modular skills, .agents/skills/ sync parity and the 4 native RSI mirrors
+# Distribute all 9 modular pack skills to target projects (registry: .agents/telemetry/skill_sync_targets.json)
+python scripts/sync_skills.py --sync-to <TARGET_DIR_OR_GIT_URL>
+python scripts/sync_skills.py --init-target <NEW_TARGET_DIR>
+python scripts/sync_skills.py --sync-targets
+python scripts/sync_skills.py --sync-all
+
+# Refresh native RSI skills in skills/<name>/ from source repositories (then sync mirrors)
+python scripts/sync_skills.py --refresh-native --skill ship-integrity-gate
+python scripts/sync_skills.py --refresh-native --skill cognitive-heartbeat --native-source cognitive-heartbeat=<LOCAL_PATH_OR_GIT_URL>
+
+# Validate all 9 modular skills (including 4 native RSI skills) and .agents/skills/ sync parity
 python scripts/validate_pack.py
 ```

@@ -26,6 +26,8 @@
 |                         |  |                         |  | [x] TASK-PACK-03..04    |
 |                         |  |                         |  | [x] TASK-PACK-05        |
 |                         |  |                         |  | [x] TASK-PACK-06        |
+|                         |  |                         |  | [x] TASK-PACK-07        |
+|                         |  |                         |  | [x] TASK-MCP-01         |
 +-------------------------+  +-------------------------+  +-------------------------+
 ```
 
@@ -65,6 +67,24 @@
   - **Target files:** `docs/RSI_INTEROP.md`, `README.md`, `AGENTS.md`, `.agents/rules/modules/skill_pack.md`, `docs/TASKS.md`, `docs/memory/`
   - **Acceptance criteria:** document pack layout, profile locations, 8-skill capability table, concrete `--tasks-out`/`--handoff-out`/`--journal-out` commands, host merge workflow, validation gates and mirror policy; link from README, AGENTS.md and skill_pack.md; `validate_pack.py`, `memory_journal.py validate`, `security_audit.py`, `--guardrail`, `--sprint-gate` and `run_fullstack_eval.py` 100/100 pass.
 
+## Active Sprint 08: MCP & Skill Supply-Chain Gate
+
+- [x] **`TASK-MCP-01` - Modular skill `mcp-skill-supply-chain-gate` (baseline + Cisco Skill Scanner + NVIDIA SkillSpector)**
+  - **Target files:** `skills/mcp-skill-supply-chain-gate/*`, `.agents/skills/mcp-skill-supply-chain-gate/*`, `README.md`, `docs/RSI_INTEROP.md`, `docs/TASKS.md`
+  - **Acceptance criteria:** standalone zero-dependency Python AST/YAML/MCP baseline scanner with optional `skill-scanner` and `skillspector` CLI orchestration, SARIF/JSON/text output, secret redaction, `resources/rsi-profile.json`, `--tasks-out`/`--handoff-out`/`--journal-out` sidecars, CI workflow template, unit tests passing, `sync_skills.py`, `validate_pack.py`, `security_audit.py` and `run_fullstack_eval.py` 100/100 pass.
+
+## Active Sprint 09: Multi-Target Skill Distribution & Native Refresh
+
+- [x] **`TASK-PACK-07` - Pack multi-target sync (`--sync-to`, `--init-target`, `--sync-targets`, `--sync-all`, `--refresh-native`)**
+  - **Target files:** `scripts/sync_skills.py`, `evals/tests/test_pack_sync.py`, `README.md`, `docs/RSI_INTEROP.md`, `AGENTS.md`, `.agents/rules/modules/skill_pack.md`, `docs/TASKS.md`
+  - **Acceptance criteria:** all pack skills (5 modular + 4 native mirrors) distribute to local or remote git targets under `.agents/skills/` excluding caches, remote targets are shallow-cloned/committed/pushed only on changes, new targets via `--init-target`, registry `.agents/telemetry/skill_sync_targets.json` gitignored, `--refresh-native` refreshes native mirrors with `--native-source` overrides, safety guards (symlinks, inside/self pack, root/home, system/credential dirs, credential URLs) covered by unit tests; `sync_skills.py`, `validate_pack.py`, `security_audit.py`, `--guardrail`, `--sprint-gate` and `run_fullstack_eval.py` 100/100 pass.
+
+## Active Sprint 10: Native RSI Skills Promoted to Modular Registry
+
+- [x] **`TASK-PACK-08` - Promote the 4 native RSI skills into the `skills/` modular registry**
+  - **Target files:** `skills/ship-integrity-gate/*`, `skills/cognitive-persona-arbiter/*`, `skills/response-integrity-auditor/*`, `skills/cognitive-heartbeat/*`, `.agents/skills/{ship-integrity-gate,cognitive-persona-arbiter,response-integrity-auditor,cognitive-heartbeat}/*`, `scripts/sync_skills.py`, `scripts/validate_pack.py`, `evals/tests/test_pack_sync.py`, `README.md`, `docs/RSI_INTEROP.md`, `AGENTS.md`, `.agents/rules/modules/skill_pack.md`, `docs/TASKS.md`, `docs/memory/*`
+  - **Acceptance criteria:** the 4 native skills are authored in `skills/<name>/` (caches excluded) and mirrored byte-for-byte in `.agents/skills/<name>/`; default `sync_skills.py` syncs all 9 modular skills; `--refresh-native` updates `skills/<name>/` then its mirror; `--sync-to`/`--sync-all` distribute all 9 from the modular registry; `validate_pack.py` validates 9 skills + mirror parity; unit tests, `security_audit.py`, `--guardrail`, `--sprint-gate` and `run_fullstack_eval.py` 100/100 pass.
+
 ## Completed Tasks History
 
 | Date | Task ID | Title & Description | Created / Modified Files |
@@ -85,3 +105,6 @@
 | 2026-12-25 | `TASK-HANDOFF-03` | Upgraded the 4 governance skill source repos with AHC-1 handoffs (gate emit/reply, no silent downgrade, open-thread aggregation) and mirrored them into pack `.agents/skills/` | `.agents/skills/cognitive-heartbeat/*`, `.agents/skills/cognitive-persona-arbiter/*`, `.agents/skills/response-integrity-auditor/*`, `.agents/skills/ship-integrity-gate/*`, `docs/TASKS.md` |
 | 2026-12-26 | `TASK-PACK-05` | Mirrored RSI profiles, sidecars and journal drafts in the 4 native RSI skill repos; extended `validate_pack.py` to validate mirrors, profiles and `<200` line ceiling; synced into pack `.agents/skills/` | `.agents/skills/{ship-integrity-gate,cognitive-persona-arbiter,response-integrity-auditor,cognitive-heartbeat}/*`, `scripts/validate_pack.py`, `AGENTS.md`, `README.md`, `.agents/rules/modules/skill_pack.md`, `docs/memory/*`, `docs/TASKS.md` |
 | 2026-12-26 | `TASK-PACK-06` | Pack RSI Interop integration guide (layout, profile locations, 8-skill capability table, concrete CLI commands, host merge workflow, validation gates, mirror policy) linked from README, AGENTS.md and `skill_pack.md` (`[R-PACK-05]`) | `docs/RSI_INTEROP.md`, `README.md`, `AGENTS.md`, `.agents/rules/modules/skill_pack.md`, `docs/memory/*`, `docs/TASKS.md` |
+| 2026-12-26 | `TASK-MCP-01` | Skill #5 `mcp-skill-supply-chain-gate` (offline Python AST/text/MCP baseline + optional Cisco Skill Scanner & NVIDIA SkillSpector CLI orchestration, SARIF 2.1.0, secret redaction, RSI sidecars, CI workflow template, tests) | `skills/mcp-skill-supply-chain-gate/*`, `.agents/skills/mcp-skill-supply-chain-gate/*`, `pyproject.toml`, `README.md`, `docs/RSI_INTEROP.md`, `docs/TASKS.md` |
+| 2026-12-26 | `TASK-PACK-07` | Multi-target pack skill distribution (`--sync-to`, `--init-target`, `--sync-targets`, `--sync-all` with local/remote git targets and gitignored registry) + native mirror refresh (`--refresh-native`, `--native-source`), cache exclusion, safety guards, docs and unit tests | `scripts/sync_skills.py`, `evals/tests/test_pack_sync.py`, `README.md`, `docs/RSI_INTEROP.md`, `AGENTS.md`, `.agents/rules/modules/skill_pack.md`, `docs/TASKS.md`, `docs/memory/*` |
+| 2026-12-26 | `TASK-PACK-08` | Promoted the 4 native RSI skills (`ship-integrity-gate`, `cognitive-persona-arbiter`, `response-integrity-auditor`, `cognitive-heartbeat`) into the `skills/` modular registry; unified sync/refresh/validation to all 9 skills with mirror parity | `skills/{ship-integrity-gate,cognitive-persona-arbiter,response-integrity-auditor,cognitive-heartbeat}/*`, `scripts/sync_skills.py`, `scripts/validate_pack.py`, `evals/tests/test_pack_sync.py`, `README.md`, `docs/RSI_INTEROP.md`, `AGENTS.md`, `.agents/rules/modules/skill_pack.md`, `docs/TASKS.md`, `docs/memory/*` |

@@ -1,10 +1,10 @@
 {
-  "timestamp": "2026-12-26T17:21:45.316960+00:00",
+  "timestamp": "2026-12-26T22:26:19.127162+00:00",
   "mode": "FULL",
   "total_score": 100,
   "raw_score": 35,
   "max_score": 35,
-  "total_duration_ms": 4521,
+  "total_duration_ms": 17465,
   "status": "PASS",
   "checks": [
     {
@@ -12,7 +12,7 @@
       "passed": true,
       "score": 10,
       "max_score": 10,
-      "duration_ms": 312,
+      "duration_ms": 338,
       "error_log": ""
     },
     {
@@ -20,7 +20,7 @@
       "passed": true,
       "score": 10,
       "max_score": 10,
-      "duration_ms": 1895,
+      "duration_ms": 2626,
       "error_log": ""
     },
     {
@@ -28,7 +28,7 @@
       "passed": true,
       "score": 15,
       "max_score": 15,
-      "duration_ms": 2314,
+      "duration_ms": 14501,
       "error_log": ""
     }
   ],

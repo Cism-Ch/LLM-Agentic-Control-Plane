@@ -29,3 +29,6 @@ backups/skills/
 .agents/telemetry/cognitive_state.json
 .agents/telemetry/sync_targets.json
 *.pyc
+
+# RSI Protocol Ephemeral Telemetry & Logs
+.agents/telemetry/telemetry_history.jsonl

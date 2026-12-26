@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "policy": "balanced",
+  "fail_on_severity": "high",
+  "mcp_config_filenames": [
+    "mcp.json",
+    ".mcp.json",
+    "mcp_config.json",
+    "mcp-servers.json",
+    "claude_desktop_config.json"
+  ],
+  "max_file_bytes": 1048576,
+  "ignored_dirs": [
+    ".git",
+    "__pycache__",
+    "node_modules",
+    ".venv",
+    "venv",
+    ".pytest_cache",
+    "dist",
+    "build"
+  ],
+  "sensitive_env_key_hints": [
+    "KEY",
+    "TOKEN",
+    "SECRET",
+    "PASSWORD",
+    "PASSWD",
+    "CREDENTIAL",
+    "AUTH",
+    "API_KEY"
+  ]
+}

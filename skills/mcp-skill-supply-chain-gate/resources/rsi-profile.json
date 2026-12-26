@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "skill": "mcp-skill-supply-chain-gate",
+  "domain": "mcp_supply_chain",
+  "task_prefix": "TASK-MCP",
+  "record_prefix": "MCP",
+  "handoff_target": "ai-safety-auditor",
+  "capabilities": {
+    "tasks_out": true,
+    "handoff_out": true,
+    "journal_out": true
+  }
+}

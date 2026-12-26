@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "skill": "ship-integrity-gate",
+  "domain": "ship_integrity",
+  "task_prefix": "TASK-SHIP",
+  "record_prefix": "SHIP",
+  "handoff_target": "lead",
+  "capabilities": {
+    "tasks_out": true,
+    "handoff_out": true,
+    "journal_out": true
+  }
+}
