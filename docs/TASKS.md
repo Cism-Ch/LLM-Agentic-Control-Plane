@@ -99,6 +99,12 @@
   - **Target files:** `evals/rsi_orchestrator.py`, `evals/tests/test_evals.py`, `docs/TASKS.md`, `docs/memory/*`
   - **Acceptance criteria:** when no `[-]` task exists, `parse_active_tasks(include_just_closed=True)` returns the most recently listed `[x]` sprint task instead of the first; unit test covers multiple closed tasks; `eval_unit_tests`, `security_audit.py`, `--sprint-gate` and `run_fullstack_eval.py` 100/100 pass.
 
+## Active Sprint 13: Public README Polish & Governance Sections
+
+- [x] **`TASK-DOC-02` - Upgrade README.md for presentation, regulatory disclaimers, and security posture**
+  - **Target files:** `README.md`, `docs/TASKS.md`
+  - **Acceptance criteria:** badges, table of contents, Mermaid diagram, Quick Start, Tech Stack, clean 9-skill catalog, AHC-1/RSI interop, multi-target sync, quality gates, regulatory & advisory disclaimer, security/privacy/disclosure policy, contributing guide, accurate license notice; pure ASCII; `validate_pack.py`, `security_audit.py` and `run_fullstack_eval.py` 100/100 pass.
+
 ## Completed Tasks History
 
 | Date | Task ID | Title & Description | Created / Modified Files |
