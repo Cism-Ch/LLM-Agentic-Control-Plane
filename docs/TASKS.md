@@ -105,6 +105,12 @@
   - **Target files:** `README.md`, `docs/TASKS.md`
   - **Acceptance criteria:** badges, table of contents, Mermaid diagram, Quick Start, Tech Stack, clean 9-skill catalog, AHC-1/RSI interop, multi-target sync, quality gates, regulatory & advisory disclaimer, security/privacy/disclosure policy, contributing guide, accurate license notice; pure ASCII; `validate_pack.py`, `security_audit.py` and `run_fullstack_eval.py` 100/100 pass.
 
+## Active Sprint 14: Controlled RSI Self-Capitalization Loop
+
+- [x] **`TASK-RSI-01` - Controlled autocapitalization (`--capture`, `--promote`, `--apply`, `--consolidate`) & auto-trigger module**
+  - **Target files:** `evals/memory_engine.py`, `evals/tests/test_memory_autocap.py`, `.agents/rules/modules/rsi_autocap.md`, `AGENTS.md`, `docs/TASKS.md`
+  - **Acceptance criteria:** pure-ASCII lifecycle engine (`CANDIDATE -> APPROVED -> PROBATION -> PROVEN | RETIRED | SUPERSEDED | BLOCKED`), anti-weakening guard, local-reversible vs global-approval policy, 3-attempt circuit breaker, atomic apply & rollback respecting `<80L` module ceiling, `.agents/rules/modules/rsi_autocap.md` linked from `AGENTS.md`, unit tests passing, `memory_engine.py --audit`, `security_audit.py` and `run_fullstack_eval.py` 100/100 pass.
+
 ## Completed Tasks History
 
 | Date | Task ID | Title & Description | Created / Modified Files |
