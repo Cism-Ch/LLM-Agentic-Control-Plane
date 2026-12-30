@@ -111,6 +111,28 @@
   - **Target files:** `evals/memory_engine.py`, `evals/tests/test_memory_autocap.py`, `.agents/rules/modules/rsi_autocap.md`, `AGENTS.md`, `docs/TASKS.md`
   - **Acceptance criteria:** pure-ASCII lifecycle engine (`CANDIDATE -> APPROVED -> PROBATION -> PROVEN | RETIRED | SUPERSEDED | BLOCKED`), anti-weakening guard, local-reversible vs global-approval policy, 3-attempt circuit breaker, atomic apply & rollback respecting `<80L` module ceiling, `.agents/rules/modules/rsi_autocap.md` linked from `AGENTS.md`, unit tests passing, `memory_engine.py --audit`, `security_audit.py` and `run_fullstack_eval.py` 100/100 pass.
 
+## Active Sprint 15: RSI Capability Expansion
+
+- [x] **`TASK-RSI-CAP-01` - Add candidate lifecycle status report**
+  - **Target files:** `evals/memory_engine.py`, `evals/tests/test_memory_autocap.py`, `.agents/rules/modules/rsi_autocap.md`, `docs/TASKS.md`
+  - **Acceptance criteria:** add `--status` JSON/text report, expose lifecycle counters and candidate risk metrics, add unit tests, run full eval 100/100.
+
+- [x] **`TASK-RSI-CAP-02` - Evidence-weighted rule consolidation**
+  - **Target files:** `evals/memory_engine.py`, `evals/tests/test_memory_autocap.py`, `.agents/rules/modules/rsi_autocap.md`, `docs/TASKS.md`
+  - **Acceptance criteria:** deterministic composite score from recurrence, hits, recurrences since apply, gate failures and age; promote only proven evidence; unit tests pass.
+
+- [x] **`TASK-RSI-CAP-03` - Cross-project heartbeat convergence**
+  - **Target files:** `evals/memory_engine.py`, `evals/cognitive_heartbeat.py`, `evals/tests/test_memory_autocap.py`, `docs/TASKS.md`
+  - **Acceptance criteria:** compare registered targets, report duplicate/conflicting/stale rules, emit review-only findings, no silent cross-project mutations.
+
+- [x] **`TASK-RSI-CAP-04` - Gate findings to learning candidates**
+  - **Target files:** `evals/memory_engine.py`, `evals/rsi_orchestrator.py`, `evals/tests/test_memory_autocap.py`, `docs/TASKS.md`
+  - **Acceptance criteria:** ship/security/response findings feed reviewed candidates with evidence, deduplication and anti-weakening guard.
+
+- [x] **`TASK-RSI-CAP-05` - CI-native RSI reports**
+  - **Target files:** `evals/memory_engine.py`, `evals/cognitive_heartbeat.py`, `evals/rsi_orchestrator.py`, `evals/run_fullstack_eval.py`, `evals/security_audit.py`, `evals/version_manager.py`, `evals/tests/test_memory_autocap.py`, `evals/tests/test_evals.py`, `.agents/rules/modules/rsi_autocap.md`, `docs/memory/journal.jsonl`, `docs/memory/MEMORY.md`, `docs/TASKS.md`
+  - **Acceptance criteria:** JSON/SARIF-compatible lifecycle and gate output with stable exit codes, CI-safe no-transcript fallback, restored guardrail post-closure fallback regression (`closed_sprint_tasks[-1:]`) and unit tests.
+
 ## Completed Tasks History
 
 | Date | Task ID | Title & Description | Created / Modified Files |
@@ -136,3 +158,4 @@
 | 2026-12-26 | `TASK-PACK-08` | Promoted the 4 native RSI skills (`ship-integrity-gate`, `cognitive-persona-arbiter`, `response-integrity-auditor`, `cognitive-heartbeat`) into the `skills/` modular registry; unified sync/refresh/validation to all 9 skills with mirror parity | `skills/{ship-integrity-gate,cognitive-persona-arbiter,response-integrity-auditor,cognitive-heartbeat}/*`, `scripts/sync_skills.py`, `scripts/validate_pack.py`, `evals/tests/test_pack_sync.py`, `README.md`, `docs/RSI_INTEROP.md`, `AGENTS.md`, `.agents/rules/modules/skill_pack.md`, `docs/TASKS.md`, `docs/memory/*` |
 | 2026-12-26 | `TASK-DOC-01` | Refreshed README, RSI interop guide, architecture doc and AGENTS.md for the unified 9-skill registry, pack v0.5.0, MCP supply-chain gate, validation gates and multi-target distribution; fixed stale doc references and links | `README.md`, `docs/RSI_INTEROP.md`, `docs/LACP_ARCHITECTURE.md`, `AGENTS.md`, `docs/TASKS.md`, `docs/memory/*` |
 | 2026-12-26 | `TASK-EVAL-02` | Fixed guardrail post-closure scope fallback to select the most recently listed `[x]` sprint task instead of the first; added unit test for multiple closed tasks | `evals/rsi_orchestrator.py`, `evals/tests/test_evals.py`, `docs/TASKS.md`, `docs/memory/*` |
+
