@@ -40,11 +40,49 @@ python evals/memory_journal.py list --open --json
 ```
 Report `Handoffs: N open (M to <skill>)` from `--pulse` plus open journal entries (`FINDING`/`QUESTION`/`ESCALATED`), escalate `ESCALATED` threads and unresolved high-impact entries, and record unresolved handoffs/journal items as cross-project debt in hub deliberation notes. Never mutate existing manifests or journal files directly; reply through `python evals/handoff_bus.py reply <HO-ID> --outcome ACKNOWLEDGED|RESOLVED|ESCALATED --summary "..."` and resolve entries through `python evals/memory_journal.py resolve <MEM-ID> --status RESOLVED --note "..."`. The skill is a read-only aggregator: `resources/rsi-profile.json` (`domain: cognitive_heartbeat`, `task_prefix: TASK-HB`, `record_prefix: HB`, `capabilities` all `false`) declares that it emits no backlog, handoff, or journal drafts.
 
+### E. Deterministic Scheduled/CI Report Runner
+Run one offline, read-only command to produce the full heartbeat report:
+```bash
+python evals/cognitive_heartbeat.py --format json --strict --output heartbeat-report.json
+```
+- `--format json` emits stable, deterministically ordered sections: `handoffs` (open `AHC-1` threads), `journal` (open memory entries), `stale_rules` (stale/divergent rules), `remediation_hints`, and `summary`.
+- `--strict` returns exit code `1` when high-severity convergence findings exist; without it the report is advisory.
+- `--format text` renders a human-readable digest; `--format sarif` emits SARIF 2.1.0 for code scanning.
+- Override `--source`, `--registry`, `--handoffs-dir`, or `--journal` to scan another workspace or test fixture. The runner never mutates handoffs, journal files, or target repositories.
+
 ---
 
 ## 2. Scheduling the 15-Minute Heartbeat Automation
 
-In agentic environments supporting cron scheduling (such as Google Antigravity or IDE task schedulers), schedule the standing heartbeat daemon:
+Schedule the deterministic report runner in CI or any cron-capable agent environment (`*/15 * * * *` for 15-minute cycles):
+```yaml
+# GitHub Actions scheduled invocation example
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python evals/cognitive_heartbeat.py --format json --strict --output heartbeat-report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: heartbeat-report
+          path: heartbeat-report.json
+```
+For agentic task schedulers, invoke the same command each cycle and review `remediation_hints`; never auto-apply cross-project rule changes without explicit approval.
+
+---
+
+### Legacy Protocol Scheduler (cognitive-rsi-ops)
+
+In agentic environments supporting cron scheduling (such as Google Antigravity or IDE task schedulers), the standing heartbeat daemon can delegate to the legacy hub workflow:
 
 ```python
 schedule(
