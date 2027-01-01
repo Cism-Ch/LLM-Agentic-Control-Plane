@@ -31,7 +31,8 @@ if os.name == "nt":
 else:
     import fcntl
 
-SCHEMA_VERSION = "2.2.1"
+SCHEMA_VERSION = "2.3.0"
+CONTRACT_VERSION = "1.0"
 SKILL_NAME = "cognitive-persona-arbiter"
 SKILL_DOMAIN = "cognitive_arbitration"
 TELEMETRY_DIR = Path(".agents/telemetry")
@@ -39,18 +40,45 @@ HISTORY_FILENAME = "arbiter_history.jsonl"
 STATE_FILENAME = "arbiter_state.json"
 LOCK_FILENAME = ".arbiter_telemetry.lock"
 HISTORY_PATH = TELEMETRY_DIR / HISTORY_FILENAME
+CONTRACT_REL = Path("resources") / "agent-contract.json"
+PROFILE_REL = Path("resources") / "rsi-profile.json"
+BIAS_CATALOG_REL = Path("resources") / "bias_catalog.json"
+STATE_TEMPLATE_REL = Path("assets") / "arbiter_state.template.json"
 DEFAULT_LOCK_TIMEOUT = 5.0
 LOCK_RETRY_INTERVAL = 0.02
 
 VALID_MODES = {"deterministic", "analytical", "conversational"}
 VALID_BOTTLENECKS = {
-    "instruction_conflict",
     "attention_overhead",
+    "bias_blind_spot",
     "context_rot",
-    "static_policy_lock",
+    "instruction_conflict",
     "persona_overconfidence",
+    "reach_blind_spot",
+    "static_policy_lock",
     "sycophancy_risk",
 }
+VALID_REACH_FACTORS = (
+    "visibility",
+    "salience",
+    "recurrence",
+    "proximity",
+    "friction",
+    "readiness",
+    "combination",
+    "manipulability",
+    "feedback",
+)
+VALID_REACH_GROUPS = {"awareness", "access", "possibility"}
+VALID_BIAS_FAMILIES = (
+    "memory",
+    "social",
+    "learning",
+    "belief",
+    "money",
+    "politics",
+)
+EXPECTED_BIAS_COUNT = 50
 REQUIRED_HISTORY_KEYS = {"ts", "mode", "override", "bottlenecks", "confidence"}
 REQUIRED_STATE_KEYS = {
     "schema_version",
@@ -66,6 +94,51 @@ MAX_STATE_LINES = 15
 MAX_STATE_ASSUMPTIONS = 5
 OVERRIDE_ALERT_THRESHOLD = 0.60
 MIN_ENTRIES_FOR_ALERT = 5
+
+
+def skill_package_dir() -> Path:
+    """Return the skill package root directory (parent of scripts/)."""
+    return Path(__file__).resolve().parent.parent
+
+
+def _load_json_object(path: Path, label: str) -> tuple[dict[str, Any] | None, str | None]:
+    """Load a JSON object from disk, returning (data, error_message)."""
+    if not path.exists():
+        return None, f"{label} not found at {path}"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        return None, f"{label} is invalid JSON: {exc}"
+    except OSError as exc:
+        return None, f"{label} cannot be read: {exc}"
+    if not isinstance(data, dict):
+        return None, f"{label} root value must be a JSON object"
+    return data, None
+
+
+def load_bias_catalog(skill_dir: Path | None = None) -> dict[str, Any] | None:
+    """Load resources/bias_catalog.json from the skill package, or return None."""
+    data, _ = _load_json_object(
+        (skill_dir or skill_package_dir()) / BIAS_CATALOG_REL,
+        "bias catalog",
+    )
+    return data
+
+
+def load_valid_bias_ids(skill_dir: Path | None = None) -> set[str] | None:
+    """Return the set of valid bias ids from the bundled catalog, or None if unavailable."""
+    catalog = load_bias_catalog(skill_dir)
+    if catalog is None:
+        return None
+    biases = catalog.get("biases")
+    if not isinstance(biases, list):
+        return None
+    ids = {
+        bias["id"]
+        for bias in biases
+        if isinstance(bias, dict) and isinstance(bias.get("id"), str) and bias["id"].strip()
+    }
+    return ids or None
 
 
 def _is_valid_iso8601(value: Any) -> bool:
@@ -111,8 +184,43 @@ def _validate_assumptions_list(assumptions: Any, label: str) -> list[str]:
     return []
 
 
-def validate_entry(entry: Any, line_num: int) -> list[str]:
-    """Validate a single JSONL telemetry entry against the v2.2 schema."""
+def _validate_biases_list(
+    biases: Any,
+    label: str,
+    valid_bias_ids: set[str] | None,
+) -> list[str]:
+    """Validate optional bias ids against the bundled catalog."""
+    if not isinstance(biases, list) or not all(isinstance(b, str) and b.strip() for b in biases):
+        return [f"{label}: 'biases' must be a list of non-empty strings"]
+    if len(set(biases)) != len(biases):
+        return [f"{label}: duplicate bias ids in {biases}"]
+    if not biases:
+        return []
+    if valid_bias_ids is None:
+        return [f"{label}: bias catalog unavailable; cannot validate bias ids"]
+    unknown = [b for b in biases if b not in valid_bias_ids]
+    if unknown:
+        return [f"{label}: unknown bias id(s) in {unknown}"]
+    return []
+
+
+def _validate_reach_gaps_list(reach_gaps: Any, label: str) -> list[str]:
+    """Validate optional reach gaps against the 9-factor architecture."""
+    if not isinstance(reach_gaps, list) or not all(
+        isinstance(g, str) and g in VALID_REACH_FACTORS for g in reach_gaps
+    ):
+        return [f"{label}: unknown reach gap in {reach_gaps}"]
+    if len(set(reach_gaps)) != len(reach_gaps):
+        return [f"{label}: duplicate reach gaps in {reach_gaps}"]
+    return []
+
+
+def validate_entry(
+    entry: Any,
+    line_num: int,
+    valid_bias_ids: set[str] | None = None,
+) -> list[str]:
+    """Validate a single JSONL telemetry entry against the v2.3 schema."""
     label = f"Line {line_num}"
     if not isinstance(entry, dict):
         return [f"{label}: entry must be a JSON object"]
@@ -144,6 +252,13 @@ def validate_entry(entry: Any, line_num: int) -> list[str]:
 
     if "assumptions" in entry:
         errors.extend(_validate_assumptions_list(entry["assumptions"], label))
+
+    if "biases" in entry:
+        ids = valid_bias_ids if valid_bias_ids is not None else load_valid_bias_ids()
+        errors.extend(_validate_biases_list(entry["biases"], label, ids))
+
+    if "reach_gaps" in entry:
+        errors.extend(_validate_reach_gaps_list(entry["reach_gaps"], label))
 
     return errors
 
@@ -201,6 +316,12 @@ def validate_state_file(state_path: Path) -> list[str]:
         errors.append(f"{label}: 'confidence' must be a number in [0.0, 1.0]")
 
     errors.extend(_validate_assumptions_list(data["assumptions"], label))
+
+    if "biases" in data:
+        errors.extend(_validate_biases_list(data["biases"], label, load_valid_bias_ids()))
+
+    if "reach_gaps" in data:
+        errors.extend(_validate_reach_gaps_list(data["reach_gaps"], label))
 
     return errors
 
@@ -314,13 +435,15 @@ def _telemetry_lock(
 
 
 def _format_compact_state(state: dict[str, Any]) -> str:
-    """Serialize arbiter_state.json as one key per line (strictly 10 lines total)."""
+    """Serialize arbiter_state.json as one key per line (strictly 12 lines total)."""
     ordered_keys = [
         "schema_version",
         "last_updated",
         "mode",
         "persona_override",
         "bottlenecks",
+        "biases",
+        "reach_gaps",
         "sycophancy_blocked",
         "confidence",
         "assumptions",
@@ -344,8 +467,8 @@ def _parse_bool_arg(raw: str) -> bool:
     raise argparse.ArgumentTypeError(f"Expected boolean ('true' or 'false'), got '{raw}'")
 
 
-def _parse_bottlenecks(raw_items: list[str] | None) -> list[str]:
-    """Normalize comma-separated or repeated bottleneck CLI flags with deduplication."""
+def _parse_list_flag(raw_items: list[str] | None) -> list[str]:
+    """Normalize comma-separated or repeated list CLI flags with deduplication."""
     if not raw_items:
         return []
     result: list[str] = []
@@ -361,6 +484,11 @@ def _parse_bottlenecks(raw_items: list[str] | None) -> list[str]:
     return result
 
 
+def _parse_bottlenecks(raw_items: list[str] | None) -> list[str]:
+    """Normalize comma-separated or repeated bottleneck CLI flags with deduplication."""
+    return _parse_list_flag(raw_items)
+
+
 def _classify_arbitration_gate(entry: dict[str, Any]) -> tuple[str, str]:
     """Map an arbitration event to a deterministic AHC-1 (gate, outcome) pair."""
     bottlenecks = entry["bottlenecks"]
@@ -368,7 +496,7 @@ def _classify_arbitration_gate(entry: dict[str, Any]) -> tuple[str, str]:
         return "BLOCK", "SYCOPHANCY_BLOCKED"
     if not entry["override"] and "sycophancy_risk" in bottlenecks:
         return "ESCALATE", "PREMISE_UNVERIFIED"
-    if bottlenecks:
+    if bottlenecks or entry.get("biases") or entry.get("reach_gaps"):
         return "WARN", "BOTTLENECK_DETECTED"
     return "ALLOW", "PERSONA_OVERRIDE"
 
@@ -378,15 +506,21 @@ def build_rsi_sidecar(entry: dict[str, Any], target: str) -> dict[str, Any]:
     gate, outcome = _classify_arbitration_gate(entry)
     mode = entry["mode"]
     bottlenecks = list(entry["bottlenecks"])
+    biases = list(entry.get("biases", []))
+    reach_gaps = list(entry.get("reach_gaps", []))
     assumptions = list(entry["assumptions"])
     bn_display = ",".join(bottlenecks) if bottlenecks else "none"
+    bias_display = ",".join(biases) if biases else "none"
+    reach_display = ",".join(reach_gaps) if reach_gaps else "none"
     summary = (
         f"Cognitive arbitration mode={mode}; override={str(entry['override']).lower()}; "
-        f"bottlenecks={bn_display}; sycophancy_blocked={str(entry['sycophancy_blocked']).lower()}; "
+        f"bottlenecks={bn_display}; biases={bias_display}; reach_gaps={reach_display}; "
+        f"sycophancy_blocked={str(entry['sycophancy_blocked']).lower()}; "
         f"confidence={entry['confidence']:.2f}."
     )[:500]
     rationale = (
         f"Arbitration gate={gate}; bottlenecks={bn_display}; "
+        f"biases={len(biases)}; reach_gaps={len(reach_gaps)}; "
         f"assumptions={len(assumptions)}."
     )
     confidence = (
@@ -403,19 +537,37 @@ def build_rsi_sidecar(entry: dict[str, Any], target: str) -> dict[str, Any]:
                 "notes": f"Bottleneck '{bn}' detected during {mode} arbitration.",
             }
         )
+    for bias_id in biases:
+        findings.append(
+            {
+                "ref": f"arbiter:bias:{bias_id}",
+                "severity": "medium",
+                "status": "OBSERVED",
+                "notes": f"Cognitive bias '{bias_id}' flagged during {mode} arbitration.",
+            }
+        )
+    for gap in reach_gaps:
+        findings.append(
+            {
+                "ref": f"arbiter:reach:{gap}",
+                "severity": "low",
+                "status": "OBSERVED",
+                "notes": f"Reach factor '{gap}' gap identified during {mode} arbitration.",
+            }
+        )
 
     learning_candidates: list[dict[str, Any]] = []
     if findings:
         learning_candidates.append(
             {
                 "kind": "rule_candidate",
-                "summary": f"Cognitive arbitration surfaced {len(findings)} bottleneck(s) ({gate}).",
-                "rationale": "Recurring bottlenecks may justify a preventive rule via memory_engine.py --propose.",
+                "summary": f"Cognitive arbitration surfaced {len(findings)} finding(s) ({gate}).",
+                "rationale": "Recurring bottlenecks, biases, or reach gaps may justify a preventive rule via memory_engine.py --propose.",
                 "tags": [SKILL_DOMAIN, "rsi"],
             }
         )
 
-    journal_type = "FINDING" if (bottlenecks or entry["sycophancy_blocked"]) else "TELEMETRY"
+    journal_type = "FINDING" if (bottlenecks or biases or reach_gaps or entry["sycophancy_blocked"]) else "TELEMETRY"
     journal_draft = {
         "type": journal_type,
         "actor": {"kind": "skill", "id": SKILL_NAME},
@@ -492,6 +644,8 @@ def record_event(
     sycophancy_blocked: bool,
     confidence: float,
     assumptions: list[str],
+    biases: list[str] | None = None,
+    reach_gaps: list[str] | None = None,
     ts: str | None = None,
     explicit_path: Path | None = None,
     start_dir: Path | None = None,
@@ -506,14 +660,16 @@ def record_event(
     deduped_bottlenecks = list(dict.fromkeys(bottlenecks))
     if sycophancy_blocked and "sycophancy_risk" not in deduped_bottlenecks:
         deduped_bottlenecks.append("sycophancy_risk")
+    deduped_biases = list(dict.fromkeys(biases or []))
+    deduped_reach_gaps = list(dict.fromkeys(reach_gaps or []))
 
     cleaned_assumptions = [a.strip() for a in assumptions if isinstance(a, str) and a.strip()]
 
-    # Protocol Section 4 guard: do not record no-op turns with neither override nor bottlenecks
-    if not override and not deduped_bottlenecks:
+    # Protocol Section 4 guard: do not record no-op turns without override or a detected issue
+    if not override and not deduped_bottlenecks and not deduped_biases and not deduped_reach_gaps:
         print("=== RECORD VALIDATION FAILED ===", file=sys.stderr)
         print(
-            "  [!] --record requires --override true or at least one bottleneck.",
+            "  [!] --record requires --override true or at least one bottleneck, bias, or reach gap.",
             file=sys.stderr,
         )
         return 1
@@ -527,8 +683,12 @@ def record_event(
         "confidence": round(confidence, 4) if isinstance(confidence, float) else confidence,
         "assumptions": cleaned_assumptions,
     }
+    if deduped_biases:
+        entry["biases"] = deduped_biases
+    if deduped_reach_gaps:
+        entry["reach_gaps"] = deduped_reach_gaps
 
-    validation_errors = validate_entry(entry, 1)
+    validation_errors = validate_entry(entry, 1, load_valid_bias_ids())
     if validation_errors:
         print("=== RECORD VALIDATION FAILED ===", file=sys.stderr)
         for err in validation_errors:
@@ -551,6 +711,8 @@ def record_event(
         "mode": mode,
         "persona_override": override,
         "bottlenecks": deduped_bottlenecks,
+        "biases": deduped_biases,
+        "reach_gaps": deduped_reach_gaps,
         "sycophancy_blocked": sycophancy_blocked,
         "confidence": entry["confidence"],
         "assumptions": cleaned_assumptions[-MAX_STATE_ASSUMPTIONS:],
@@ -608,6 +770,7 @@ def run_audit(
     state_errors = validate_state_file(state_path)
     history_errors: list[str] = []
     entries: list[dict[str, Any]] = []
+    valid_bias_ids = load_valid_bias_ids()
 
     if target_path.exists():
         with target_path.open("r", encoding="utf-8") as f:
@@ -617,7 +780,7 @@ def run_audit(
                     continue
                 try:
                     data = json.loads(line)
-                    line_errors = validate_entry(data, idx)
+                    line_errors = validate_entry(data, idx, valid_bias_ids)
                     if line_errors:
                         history_errors.extend(line_errors)
                     else:
@@ -632,6 +795,8 @@ def run_audit(
     override_rate = (overrides / total) if total else 0.0
     avg_conf = (sum(e["confidence"] for e in entries) / total) if total else 0.0
     bottleneck_counts = Counter(b for e in entries for b in e["bottlenecks"])
+    bias_counts = Counter(b for e in entries for b in e.get("biases", []))
+    reach_counts = Counter(g for e in entries for g in e.get("reach_gaps", []))
     alert_triggered = total >= MIN_ENTRIES_FOR_ALERT and override_rate > OVERRIDE_ALERT_THRESHOLD
 
     if as_json:
@@ -646,6 +811,8 @@ def run_audit(
             "sycophancy_blocked": sycophancy_blocks,
             "avg_confidence": round(avg_conf, 4),
             "bottlenecks": dict(bottleneck_counts.most_common()),
+            "biases": dict(bias_counts.most_common()),
+            "reach_gaps": dict(reach_counts.most_common()),
             "alert_triggered": alert_triggered,
             "errors": all_errors,
         }
@@ -677,12 +844,259 @@ def run_audit(
         for bn, count in bottleneck_counts.most_common():
             print(f"  - {bn:<24} : {count}")
 
+    if bias_counts:
+        print("\nMost frequent bias flags:")
+        for bias_id, count in bias_counts.most_common():
+            print(f"  - {bias_id:<44} : {count}")
+
+    if reach_counts:
+        print("\nMost frequent reach gaps:")
+        for gap, count in reach_counts.most_common():
+            print(f"  - {gap:<24} : {count}")
+
     if alert_triggered:
         print(
             f"\n[ALERT] Persona override exceeded 60% across {total} logged arbitrations."
         )
         print("        Recommendation: lighten the agent system prompt or persona rules.")
 
+    return 0
+
+
+def load_contract(skill_dir: Path | None = None) -> tuple[dict[str, Any] | None, list[str]]:
+    """Load resources/agent-contract.json, returning (contract, errors)."""
+    contract_path = (skill_dir or skill_package_dir()) / CONTRACT_REL
+    data, error = _load_json_object(contract_path, "agent contract")
+    if error or data is None:
+        return None, [error or "agent contract could not be loaded"]
+    return data, []
+
+
+def validate_contract_package(skill_dir: Path | None = None) -> list[str]:
+    """Validate the agent contract, RSI profile, catalogs, references, and template."""
+    base = (skill_dir or skill_package_dir()).resolve()
+    errors: list[str] = []
+    contract, contract_errors = load_contract(base)
+    if contract is None:
+        return contract_errors
+
+    required_top = {
+        "schema_version",
+        "skill",
+        "skill_version",
+        "entrypoints",
+        "turn_loop",
+        "mode_order",
+        "modes",
+        "decision_hierarchy",
+        "confidence_bands",
+        "bottlenecks",
+        "reach_audit",
+        "bias_watchlist",
+        "telemetry",
+        "rsi",
+    }
+    for key in sorted(required_top - contract.keys()):
+        errors.append(f"agent contract missing key: {key}")
+
+    if contract.get("schema_version") != CONTRACT_VERSION:
+        errors.append(f"agent contract schema_version must be '{CONTRACT_VERSION}'")
+    if contract.get("skill") != SKILL_NAME:
+        errors.append(f"agent contract skill must be '{SKILL_NAME}'")
+    if contract.get("skill_version") != SCHEMA_VERSION:
+        errors.append(f"agent contract skill_version must be '{SCHEMA_VERSION}'")
+    if contract.get("mode_order") != ["deterministic", "analytical", "conversational"]:
+        errors.append("agent contract mode_order must be deterministic > analytical > conversational")
+
+    contract_bottlenecks = contract.get("bottlenecks")
+    if (
+        not isinstance(contract_bottlenecks, list)
+        or len(contract_bottlenecks) != len(VALID_BOTTLENECKS)
+        or set(contract_bottlenecks) != VALID_BOTTLENECKS
+    ):
+        errors.append("agent contract bottlenecks must match VALID_BOTTLENECKS")
+
+    reach_audit = contract.get("reach_audit")
+    if not isinstance(reach_audit, dict) or not isinstance(reach_audit.get("factors"), list):
+        errors.append("agent contract reach_audit.factors must be a list")
+    else:
+        factor_ids: list[str] = []
+        for idx, factor in enumerate(reach_audit["factors"]):
+            if not isinstance(factor, dict):
+                errors.append(f"agent contract reach_audit.factors[{idx}] must be an object")
+                continue
+            factor_id = factor.get("id")
+            if isinstance(factor_id, str):
+                factor_ids.append(factor_id)
+            if factor.get("group") not in VALID_REACH_GROUPS:
+                errors.append(f"agent contract reach factor '{factor_id}' has invalid group")
+            if not isinstance(factor.get("question"), str) or not factor["question"].strip():
+                errors.append(f"agent contract reach factor '{factor_id}' missing question")
+        if tuple(factor_ids) != VALID_REACH_FACTORS:
+            errors.append("agent contract reach factor ids must match VALID_REACH_FACTORS")
+        steps = reach_audit.get("steps")
+        if not isinstance(steps, list) or len(steps) != 3:
+            errors.append("agent contract reach_audit.steps must contain 3 steps")
+
+    bias_watchlist = contract.get("bias_watchlist")
+    if not isinstance(bias_watchlist, dict):
+        errors.append("agent contract bias_watchlist must be an object")
+    else:
+        families = bias_watchlist.get("families")
+        if families != list(VALID_BIAS_FAMILIES):
+            errors.append("agent contract bias_watchlist.families must match VALID_BIAS_FAMILIES")
+        if bias_watchlist.get("count") != EXPECTED_BIAS_COUNT:
+            errors.append(
+                f"agent contract bias_watchlist.count must be {EXPECTED_BIAS_COUNT}"
+            )
+        for key in ("catalog", "doc"):
+            rel = bias_watchlist.get(key)
+            if not isinstance(rel, str) or not rel.strip() or not (base / rel).is_file():
+                errors.append(f"agent contract bias_watchlist.{key} file is missing: {rel}")
+
+    catalog_path = base / BIAS_CATALOG_REL
+    catalog, catalog_error = _load_json_object(catalog_path, "bias catalog")
+    if catalog_error or catalog is None:
+        errors.append(catalog_error or "bias catalog could not be loaded")
+    else:
+        if catalog.get("skill") != SKILL_NAME:
+            errors.append("bias catalog skill must match SKILL_NAME")
+        if catalog.get("families") != list(VALID_BIAS_FAMILIES):
+            errors.append("bias catalog families must match VALID_BIAS_FAMILIES")
+        biases = catalog.get("biases")
+        if not isinstance(biases, list):
+            errors.append("bias catalog biases must be a list")
+        else:
+            if len(biases) != EXPECTED_BIAS_COUNT:
+                errors.append(
+                    f"bias catalog must contain {EXPECTED_BIAS_COUNT} entries (found {len(biases)})"
+                )
+            seen_ids: set[str] = set()
+            for idx, bias in enumerate(biases):
+                if not isinstance(bias, dict):
+                    errors.append(f"bias catalog entry {idx} must be an object")
+                    continue
+                bias_id = bias.get("id")
+                if not isinstance(bias_id, str) or not bias_id.strip():
+                    errors.append(f"bias catalog entry {idx} missing id")
+                    continue
+                if bias_id in seen_ids:
+                    errors.append(f"bias catalog duplicate id: {bias_id}")
+                seen_ids.add(bias_id)
+                if bias.get("family") not in VALID_BIAS_FAMILIES:
+                    errors.append(f"bias catalog '{bias_id}' has invalid family")
+                for field in ("name", "cue", "counter"):
+                    if not isinstance(bias.get(field), str) or not bias[field].strip():
+                        errors.append(f"bias catalog '{bias_id}' missing {field}")
+
+    profile_path = base / PROFILE_REL
+    profile, profile_error = _load_json_object(profile_path, "RSI profile")
+    rsi = contract.get("rsi") if isinstance(contract.get("rsi"), dict) else {}
+    if profile_error or profile is None:
+        errors.append(profile_error or "RSI profile could not be loaded")
+    else:
+        if profile.get("schema_version") != "1.0":
+            errors.append("RSI profile schema_version must be '1.0'")
+        if profile.get("skill") != SKILL_NAME:
+            errors.append(f"RSI profile skill must be '{SKILL_NAME}'")
+        if profile.get("contract") != CONTRACT_REL.as_posix():
+            errors.append(f"RSI profile contract must point to {CONTRACT_REL.as_posix()}")
+        if profile.get("contract_version") != CONTRACT_VERSION:
+            errors.append(f"RSI profile contract_version must be '{CONTRACT_VERSION}'")
+        for key in ("domain", "task_prefix", "record_prefix", "handoff_target"):
+            if profile.get(key) != rsi.get(key):
+                errors.append(f"RSI profile '{key}' must match agent contract rsi.{key}")
+        if profile.get("capabilities") != rsi.get("capabilities"):
+            errors.append("RSI profile capabilities must match agent contract rsi.capabilities")
+        if rsi.get("profile") != PROFILE_REL.as_posix():
+            errors.append(f"agent contract rsi.profile must be {PROFILE_REL.as_posix()}")
+
+    entrypoints = contract.get("entrypoints")
+    if not isinstance(entrypoints, dict) or not entrypoints:
+        errors.append("agent contract entrypoints must be a non-empty object")
+    else:
+        for name, rel in entrypoints.items():
+            if not isinstance(rel, str) or not rel.strip():
+                errors.append(f"agent contract entrypoint '{name}' must be a path")
+            elif not (base / rel).is_file():
+                errors.append(f"agent contract entrypoint '{name}' missing file: {rel}")
+
+    telemetry = contract.get("telemetry") if isinstance(contract.get("telemetry"), dict) else {}
+    if telemetry.get("state_max_lines") != MAX_STATE_LINES:
+        errors.append(f"agent contract telemetry.state_max_lines must be {MAX_STATE_LINES}")
+    never_read = telemetry.get("never_read")
+    if not isinstance(never_read, str) or not never_read.endswith(HISTORY_FILENAME):
+        errors.append("agent contract telemetry.never_read must reference arbiter_history.jsonl")
+    cli_spec = telemetry.get("cli")
+    if not isinstance(cli_spec, dict) or not all(
+        isinstance(cli_spec.get(key), str) and cli_spec[key].strip()
+        for key in ("record", "audit", "contract", "validate_contract")
+    ):
+        errors.append("agent contract telemetry.cli must define record/audit/contract/validate_contract")
+
+    gate_mapping = rsi.get("gate_mapping")
+    expected_pairs = {
+        ("BLOCK", "SYCOPHANCY_BLOCKED"),
+        ("ESCALATE", "PREMISE_UNVERIFIED"),
+        ("WARN", "BOTTLENECK_DETECTED"),
+        ("ALLOW", "PERSONA_OVERRIDE"),
+    }
+    gate_pairs = (
+        {(item.get("gate"), item.get("outcome")) for item in gate_mapping if isinstance(item, dict)}
+        if isinstance(gate_mapping, list)
+        else set()
+    )
+    if gate_pairs != expected_pairs:
+        errors.append("agent contract rsi.gate_mapping must cover the 4 AHC-1 gates")
+
+    skill_md = base / "SKILL.md"
+    if not skill_md.is_file():
+        errors.append("SKILL.md is missing")
+    else:
+        skill_text = skill_md.read_text(encoding="utf-8")
+        if f"name: {SKILL_NAME}" not in skill_text:
+            errors.append(f"SKILL.md frontmatter must declare name: {SKILL_NAME}")
+        if f"version: {SCHEMA_VERSION}" not in skill_text:
+            errors.append(f"SKILL.md frontmatter must declare version: {SCHEMA_VERSION}")
+
+    template_path = base / STATE_TEMPLATE_REL
+    template, template_error = _load_json_object(template_path, "state template")
+    if template_error or template is None:
+        errors.append(template_error or "state template could not be loaded")
+    else:
+        errors.extend(validate_state_file(template_path))
+        if template.get("schema_version") != SCHEMA_VERSION:
+            errors.append(
+                f"state template schema_version must be '{SCHEMA_VERSION}'"
+            )
+
+    return errors
+
+
+def print_contract() -> int:
+    """Print the compact agent contract JSON."""
+    contract, errors = load_contract()
+    if contract is None:
+        for error in errors:
+            print(f"[ERROR] {error}", file=sys.stderr)
+        return 1
+    print(json.dumps(contract, indent=2, ensure_ascii=True))
+    return 0
+
+
+def run_contract_validation() -> int:
+    """Validate and report package contract consistency."""
+    errors = validate_contract_package()
+    if errors:
+        print("=== CONTRACT VALIDATION FAILED ===", file=sys.stderr)
+        for err in errors:
+            print(f"  [!] {err}", file=sys.stderr)
+        return 1
+    print(
+        f"[PASS] Agent contract valid: {SKILL_NAME} v{SCHEMA_VERSION} "
+        f"(contract v{CONTRACT_VERSION}, {len(VALID_REACH_FACTORS)} reach factors, "
+        f"{EXPECTED_BIAS_COUNT} biases, RSI profile linked)."
+    )
     return 0
 
 
@@ -710,6 +1124,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
             f"Path to the JSONL history file "
             f"(default: upward search for {HISTORY_PATH} stopping at .git)."
         ),
+    )
+    parser.add_argument(
+        "--contract",
+        action="store_true",
+        help="Print the compact agent contract JSON and exit.",
+    )
+    parser.add_argument(
+        "--validate-contract",
+        action="store_true",
+        help="Validate the package agent contract, RSI profile, catalogs, references, and template.",
     )
 
     record_group = parser.add_argument_group("record mode (atomic write)")
@@ -753,6 +1177,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Unverified assumption to log (may be specified multiple times).",
     )
     record_group.add_argument(
+        "--biases",
+        action="append",
+        default=[],
+        help="Comma-separated or repeated bias ids from resources/bias_catalog.json.",
+    )
+    record_group.add_argument(
+        "--reach-gaps",
+        action="append",
+        default=[],
+        help="Comma-separated or repeated reach factor ids (visibility, salience, recurrence, proximity, friction, readiness, combination, manipulability, feedback).",
+    )
+    record_group.add_argument(
         "--ts",
         default=None,
         help="Optional ISO-8601 timestamp (defaults to current UTC time).",
@@ -782,6 +1218,17 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     """CLI entry point."""
     args = parse_args(argv)
+    if args.contract and args.validate_contract:
+        print(
+            "[ERROR] --contract and --validate-contract cannot be combined.",
+            file=sys.stderr,
+        )
+        return 1
+    if args.contract:
+        return print_contract()
+    if args.validate_contract:
+        return run_contract_validation()
+
     if args.record:
         if args.mode is None or args.confidence is None:
             print(
@@ -796,6 +1243,8 @@ def main(argv: list[str] | None = None) -> int:
             sycophancy_blocked=args.sycophancy_blocked,
             confidence=args.confidence,
             assumptions=args.assumptions,
+            biases=_parse_list_flag(args.biases),
+            reach_gaps=_parse_list_flag(args.reach_gaps),
             ts=args.ts,
             explicit_path=args.path,
             lock_timeout=args.lock_timeout,
@@ -806,6 +1255,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.handoff_out is not None or args.journal_out is not None:
         print(
             "[ERROR] --handoff-out/--journal-out are only supported with --record.",
+            file=sys.stderr,
+        )
+        return 1
+    if args.biases or args.reach_gaps:
+        print(
+            "[ERROR] --biases/--reach-gaps are only supported with --record.",
             file=sys.stderr,
         )
         return 1

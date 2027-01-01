@@ -45,7 +45,7 @@ flowchart TB
 ### 3. Régulation Cognitive (*Runtime Guard*)
 - **Problème résolu :** Les LLM souffrent de biais natifs : complaisance (*sycophancy*), lissage de confiance, affirmations inventées (*hallucinations*), et confusion entre supposition et fait observé.
 - **Mécanisme dans L-A-C-P :**
-  - **`cognitive-persona-arbiter` :** routage déterministe (`deterministic > analytical > conversational`), vérification des prémisses avant exécution et calibration épistémique.
+  - **`cognitive-persona-arbiter` :** routage déterministe (`deterministic > analytical > conversational`), vérification des prémisses avant exécution, calibration épistémique, audit Reach optionnel (9 facteurs), veille de 50 biais, et contrat agent compact (`--contract`) relié au profil RSI et aux gates AHC-1.
   - **`response-integrity-auditor` :** séparation stricte `[VERIFIED]` vs `[HYPOTHESIS]`, preuve par outil avant jugement, échelle de sévérité unifiée (`P0`/`P1`/`P2`) et contrôle pré-action avant toute opération irréversible.
 - **Objectif :** Neutraliser la dérive cognitive à chaque tour et empêcher toute affirmation technique non prouvée.
 

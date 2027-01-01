@@ -133,6 +133,16 @@
   - **Target files:** `evals/memory_engine.py`, `evals/cognitive_heartbeat.py`, `evals/rsi_orchestrator.py`, `evals/run_fullstack_eval.py`, `evals/security_audit.py`, `evals/version_manager.py`, `evals/tests/test_memory_autocap.py`, `evals/tests/test_evals.py`, `.agents/rules/modules/rsi_autocap.md`, `docs/memory/journal.jsonl`, `docs/memory/MEMORY.md`, `docs/TASKS.md`
   - **Acceptance criteria:** JSON/SARIF-compatible lifecycle and gate output with stable exit codes, CI-safe no-transcript fallback, restored guardrail post-closure fallback regression (`closed_sprint_tasks[-1:]`) and unit tests.
 
+## Active Sprint 16: Cognitive Persona Arbiter Capability Expansion
+
+- [x] **`TASK-ARB-01` - Agent contract, Reach audit, 50-bias watchlist & RSI link**
+  - **Target files:** `skills/cognitive-persona-arbiter/*`, `.agents/skills/cognitive-persona-arbiter/*`, `scripts/validate_pack.py`, `docs/TASKS.md`
+  - **Acceptance criteria:** compact `resources/agent-contract.json` + `references/agent-contract.md` linked from `rsi-profile.json`; opt-in 9-factor Reach audit (`references/reach_audit.md`); 50-bias catalog JSON/markdown; `arbiter_audit.py` supports `--contract`, `--validate-contract`, `--biases`, `--reach-gaps`, new bottlenecks, optional telemetry fields with v2.2 compatibility, and RSI sidecar findings; `validate_pack.py` checks optional profile contract; sync + validate_pack pass.
+
+- [x] **`TASK-ARB-02` - Unit tests, documentation & validation gates**
+  - **Target files:** `skills/cognitive-persona-arbiter/*`, `.agents/skills/cognitive-persona-arbiter/*`, `scripts/validate_pack.py`, `evals/tests/test_arbiter_skill.py`, `README.md`, `docs/RSI_INTEROP.md`, `docs/LACP_ARCHITECTURE.md`, `docs/memory/*`, `docs/TASKS.md`
+  - **Acceptance criteria:** tests cover contract validation, 50 unique biases, reach/bias recording, unknown-id rejection, legacy v2.2 compatibility, RSI sidecar findings, trigger guard; docs updated; `sync_skills.py`, `validate_pack.py`, unit tests, `security_audit.py`, `--guardrail`, `--sprint-gate`, and `run_fullstack_eval.py` 100/100 pass.
+
 ## Completed Tasks History
 
 | Date | Task ID | Title & Description | Created / Modified Files |
@@ -158,4 +168,5 @@
 | 2026-12-26 | `TASK-PACK-08` | Promoted the 4 native RSI skills (`ship-integrity-gate`, `cognitive-persona-arbiter`, `response-integrity-auditor`, `cognitive-heartbeat`) into the `skills/` modular registry; unified sync/refresh/validation to all 9 skills with mirror parity | `skills/{ship-integrity-gate,cognitive-persona-arbiter,response-integrity-auditor,cognitive-heartbeat}/*`, `scripts/sync_skills.py`, `scripts/validate_pack.py`, `evals/tests/test_pack_sync.py`, `README.md`, `docs/RSI_INTEROP.md`, `AGENTS.md`, `.agents/rules/modules/skill_pack.md`, `docs/TASKS.md`, `docs/memory/*` |
 | 2026-12-26 | `TASK-DOC-01` | Refreshed README, RSI interop guide, architecture doc and AGENTS.md for the unified 9-skill registry, pack v0.5.0, MCP supply-chain gate, validation gates and multi-target distribution; fixed stale doc references and links | `README.md`, `docs/RSI_INTEROP.md`, `docs/LACP_ARCHITECTURE.md`, `AGENTS.md`, `docs/TASKS.md`, `docs/memory/*` |
 | 2026-12-26 | `TASK-EVAL-02` | Fixed guardrail post-closure scope fallback to select the most recently listed `[x]` sprint task instead of the first; added unit test for multiple closed tasks | `evals/rsi_orchestrator.py`, `evals/tests/test_evals.py`, `docs/TASKS.md`, `docs/memory/*` |
+| 2027-01-01 | `TASK-ARB-01`, `TASK-ARB-02` | Expanded `cognitive-persona-arbiter` v2.3.0 with compact agent contract linked to RSI profile, opt-in 9-factor Reach audit, 50-bias watchlist, bias/reach telemetry fields and CLI flags, RSI sidecar findings, validation in `validate_pack.py`, tests and docs | `skills/cognitive-persona-arbiter/*`, `.agents/skills/cognitive-persona-arbiter/*`, `scripts/validate_pack.py`, `evals/tests/test_arbiter_skill.py`, `README.md`, `docs/RSI_INTEROP.md`, `docs/LACP_ARCHITECTURE.md`, `docs/memory/*`, `docs/TASKS.md` |
 

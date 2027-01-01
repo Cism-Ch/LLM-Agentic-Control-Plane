@@ -76,6 +76,45 @@ def validate_rsi_profile(skill_dir: Path) -> list[str]:
     elif synced_profile.read_text(encoding="utf-8") != raw:
         errors.append(f"[{name}] rsi-profile.json out of sync with .agents/skills/{name}/")
 
+    try:
+        profile = json.loads(raw)
+    except json.JSONDecodeError:
+        return errors
+    if isinstance(profile, dict) and "contract" in profile:
+        contract_ref = profile.get("contract")
+        if not isinstance(contract_ref, str) or not contract_ref.strip():
+            errors.append(f"[{name}] rsi-profile.json 'contract' must be a non-empty relative path")
+        else:
+            skill_root = skill_dir.resolve()
+            contract_path = (skill_dir / contract_ref).resolve()
+            try:
+                contract_path.relative_to(skill_root)
+                inside_skill = True
+            except ValueError:
+                inside_skill = False
+            if not inside_skill:
+                errors.append(f"[{name}] rsi-profile.json contract escapes skill directory: {contract_ref}")
+            elif not contract_path.is_file():
+                errors.append(f"[{name}] rsi-profile.json contract file missing: {contract_ref}")
+            else:
+                try:
+                    contract_data = json.loads(contract_path.read_text(encoding="utf-8"))
+                except json.JSONDecodeError as exc:
+                    errors.append(f"[{name}] invalid contract JSON {contract_ref}: {exc}")
+                else:
+                    if not isinstance(contract_data, dict):
+                        errors.append(f"[{name}] contract {contract_ref} must be a JSON object")
+                    else:
+                        if contract_data.get("skill") != name:
+                            errors.append(f"[{name}] contract {contract_ref} skill must equal '{name}'")
+                        if not isinstance(contract_data.get("schema_version"), str) or not contract_data["schema_version"].strip():
+                            errors.append(f"[{name}] contract {contract_ref} missing schema_version")
+                mirror_contract = AGENT_SKILLS_DIR / name / contract_ref
+                if not mirror_contract.exists():
+                    errors.append(f"[{name}] contract {contract_ref} not synced to .agents/skills/{name}/")
+                elif mirror_contract.read_text(encoding="utf-8") != contract_path.read_text(encoding="utf-8"):
+                    errors.append(f"[{name}] contract {contract_ref} out of sync with .agents/skills/{name}/")
+
     return errors
 
 

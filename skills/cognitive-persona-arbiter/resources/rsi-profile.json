@@ -5,6 +5,8 @@
   "task_prefix": "TASK-ARB",
   "record_prefix": "ARB",
   "handoff_target": "lead",
+  "contract": "resources/agent-contract.json",
+  "contract_version": "1.0",
   "capabilities": {
     "tasks_out": false,
     "handoff_out": true,

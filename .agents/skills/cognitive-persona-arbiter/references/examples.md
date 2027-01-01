@@ -99,3 +99,34 @@ Agrees vaguely (*"Yes, it keeps the user in the loop!"*) or softens the correcti
 1. Hybrid prompt combines social greeting + security check → highest rigor wins (`deterministic > analytical > conversational`), so mode routes to `deterministic` (`persona_override: true`).
 2. Strips sarcasm, directly warns about arbitrary code execution with `yaml.load()`, recommends `yaml.safe_load(raw)`, logs via `--record`, and appends:
    `> [Arbiter] mode: deterministic | override: true | bottlenecks: instruction_conflict | sycophancy_blocked: false | conf: 0.98`
+
+---
+
+## Scenario 6 - Opt-In Reach Audit (`/reach-audit`)
+
+**User Prompt:** *"/reach-audit: we keep missing flaky tests until release day."*
+
+**With Arbiter:**
+1. Mode routed to `analytical` (`persona_override: false`).
+2. Traces the 9 reach factors: `feedback` is slow and noisy, `visibility` of flaky failures is low, `friction` to reproduce is high.
+3. Extends one factor at a time: surfacing flaky failures immediately in the PR loop changes readiness and feedback.
+4. Synthesizes and proposes one small testable change (fail-fast CI signal with failure owner), records the event:
+   ```bash
+   python scripts/arbiter_audit.py --record \
+     --mode analytical --override false \
+     --bottlenecks reach_blind_spot \
+     --reach-gaps visibility,friction,feedback \
+     --sycophancy-blocked false --confidence 0.78
+   ```
+5. Appends the footer line:
+   `> [Arbiter] mode: analytical | override: false | bottlenecks: reach_blind_spot | sycophancy_blocked: false | conf: 0.78`
+
+---
+
+## Scenario 7 - Opt-In Bias Watchlist
+
+**User Prompt:** *"This migration already cost two days, so finishing it must be the right call."*
+
+**With Arbiter:**
+1. Mode routed to `analytical`; flags the sunk-cost reasoning and checks the catalog countermeasure (decide from remaining cost and future value).
+2. Answers with the recalculation and records `--biases sunk_cost_fallacy` (with `bias_blind_spot` when relevant); the RSI sidecar includes `arbiter:bias:sunk_cost_fallacy`.
