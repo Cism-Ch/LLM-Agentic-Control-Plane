@@ -642,6 +642,8 @@ def run_session_pulse() -> None:
             print(f"2. Active Task    : {t['id']} [{sprint_id}]{closed_note} {sizing['scope_badge']} | Blast Radius: {sizing['max_tier']}")
             print(f"   |-- Targets    : {t_display}")
             print(f"   \\-- Directive  : {sizing['directive']}")
+            if sizing["scope_badge"] == "[Scope: XS]":
+                print("   \\-- Fast-track : Skip --map/--impact/specialist unless Learning Trigger fires.")
     else:
         print(f"2. Active Task    : None marked [-] in {sprint_id}. Mark a task [-] in docs/TASKS.md before editing code.")
 

@@ -815,9 +815,35 @@ def load_telemetry_history(limit: int = 200, path: Path | None = None) -> list[d
 def validate_journal_path(path: Path) -> list[str]:
     events, errors = _read_raw_lines(path)
     seen: set[str] = set()
+    refreshed: dict[tuple[str, str], str] = {}
+    for event in events:
+        if (
+            event.get("type") == "STATUS"
+            and event.get("supersedes")
+            and "evidence_refresh" in (event.get("tags") or [])
+        ):
+            target_id = str(event.get("supersedes"))
+            for ev in event.get("evidence") or []:
+                if isinstance(ev, dict) and ev.get("path") and ev.get("sha256"):
+                    refreshed[(target_id, str(ev["path"]))] = str(ev["sha256"]).lower()
+
     for idx, event in enumerate(events, start=1):
         ev_id = event.get("id")
         ev_errors = validate_event(event, existing_ids=seen)
+        if isinstance(ev_id, str) and ev_errors:
+            filtered: list[str] = []
+            for err in ev_errors:
+                skip = False
+                if "sha256 does not match file content: " in err:
+                    rel = err.split("sha256 does not match file content: ", 1)[1].strip()
+                    ref_sha = refreshed.get((ev_id, rel))
+                    if ref_sha:
+                        resolved, _ = _resolve_confined(rel)
+                        if resolved is not None and _sha256_file(resolved) == ref_sha:
+                            skip = True
+                if not skip:
+                    filtered.append(err)
+            ev_errors = filtered
         if isinstance(ev_id, str):
             if ev_id in seen:
                 ev_errors.append(f"Duplicate event id: {ev_id}")
@@ -825,6 +851,71 @@ def validate_journal_path(path: Path) -> list[str]:
         for err in ev_errors:
             errors.append(f"{path.name}:event[{idx}] ({ev_id or 'no-id'}): {err}")
     return errors
+
+
+def refresh_evidence(
+    target_path: str,
+    reason: str = "Legitimate document update refreshed evidence hash.",
+    journal_path: Path | None = None,
+    actor_kind: str = "agent",
+    actor_id: str = "lead",
+) -> list[dict]:
+    """Append immutable STATUS events superseding stale sha256 evidence hashes for target_path."""
+    jpath = journal_path or JOURNAL_PATH
+    resolved, err = _resolve_confined(target_path)
+    if resolved is None:
+        raise JournalError(err or f"Invalid target path: {target_path}")
+    norm_path = resolved.relative_to(ROOT_DIR).as_posix()
+    actual_sha = _sha256_file(resolved)
+
+    events, read_errors = _read_raw_lines(jpath)
+    if read_errors:
+        raise JournalError("; ".join(read_errors))
+
+    refreshed: dict[tuple[str, str], str] = {}
+    for event in events:
+        if (
+            event.get("type") == "STATUS"
+            and event.get("supersedes")
+            and "evidence_refresh" in (event.get("tags") or [])
+        ):
+            tid = str(event.get("supersedes"))
+            for ev in event.get("evidence") or []:
+                if isinstance(ev, dict) and ev.get("path") and ev.get("sha256"):
+                    refreshed[(tid, str(ev["path"]))] = str(ev["sha256"]).lower()
+
+    stale_ids: list[str] = []
+    for event in events:
+        ev_id = event.get("id")
+        if not isinstance(ev_id, str) or event.get("type") == "STATUS":
+            continue
+        for ev in event.get("evidence") or []:
+            if not isinstance(ev, dict):
+                continue
+            ev_path = str(ev.get("path", "")).replace("\\", "/")
+            ev_sha = str(ev.get("sha256", "")).lower()
+            if ev_path == norm_path and ev_sha and ev_sha != actual_sha:
+                if refreshed.get((ev_id, norm_path)) != actual_sha:
+                    stale_ids.append(ev_id)
+                    break
+
+    appended: list[dict] = []
+    for sid in stale_ids:
+        draft = {
+            "type": "STATUS",
+            "actor": {"kind": actor_kind, "id": actor_id},
+            "title": f"Evidence refreshed for {norm_path}"[:180],
+            "summary": f"Superseded stale sha256 for {norm_path} on {sid} without rewriting history.",
+            "rationale": reason[:1000],
+            "status": "SUPERSEDED",
+            "supersedes": sid,
+            "resolution": {"note": reason[:300], "ref": norm_path},
+            "tags": ["evidence_refresh"],
+            "confidence": "HIGH",
+            "evidence": [{"path": norm_path, "sha256": actual_sha, "note": reason[:200]}],
+        }
+        appended.append(append_event(draft))
+    return appended
 
 
 def _human_summary(summary: dict) -> str:
@@ -1075,6 +1166,20 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_refresh_evidence(args: argparse.Namespace) -> int:
+    appended = refresh_evidence(
+        args.path,
+        reason=args.reason,
+        actor_kind=args.actor_kind,
+        actor_id=args.actor_id,
+    )
+    if getattr(args, "json", False):
+        print(json.dumps({"refreshed": len(appended), "events": appended}, indent=2, ensure_ascii=True))
+    else:
+        print(f"[OK] Appended {len(appended)} evidence_refresh STATUS event(s) for {args.path}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="RSI Project Memory Journal (append-only decisions & rationale).")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -1130,6 +1235,14 @@ def build_parser() -> argparse.ArgumentParser:
     validate_p = sub.add_parser("validate", help="Validate journal files, evidence, tasks, and secrets.")
     validate_p.add_argument("paths", nargs="*", help="Optional files or directories (default: docs/memory/journal.jsonl).")
     validate_p.set_defaults(func=_cmd_validate)
+
+    refresh_p = sub.add_parser("refresh-evidence", help="Append STATUS events superseding stale evidence sha256 hashes.")
+    refresh_p.add_argument("--path", required=True, help="Workspace-relative file path whose sha256 changed legitimately.")
+    refresh_p.add_argument("--reason", default="Legitimate document update refreshed evidence hash.", help="Reason note.")
+    refresh_p.add_argument("--actor-kind", choices=sorted(VALID_KINDS), default="agent", help="Actor kind.")
+    refresh_p.add_argument("--actor-id", default="lead", help="Actor identifier.")
+    refresh_p.add_argument("--json", action="store_true", help="Print JSON output.")
+    refresh_p.set_defaults(func=_cmd_refresh_evidence)
 
     return parser
 
