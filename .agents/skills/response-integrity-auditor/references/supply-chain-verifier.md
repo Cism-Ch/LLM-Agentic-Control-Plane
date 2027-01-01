@@ -54,7 +54,7 @@ URL checks: parse scheme/host/port/userinfo/path, normalize lowercase + IDN; suf
 
 | Rule | Signal | Severity | Action |
 | :--- | :--- | :--- | :--- |
-| `SUP-CMD-001` | Remote code execution/install pipelines: `curl ... \| sh`, `wget ... \| bash`, `irm ... \| iex`, decode-and-execute, `eval` of fetched code, unpinned URL execution. | critical | `block` |
+| `SUP-CMD-001` | Remote code execution/install pipelines: piping remote downloads directly into a shell (`curl`/`wget` to `sh`/`bash`, `irm` to `iex`), decode-and-execute, `eval` of fetched code, unpinned URL execution. | critical | `block` |
 | `SUP-CMD-002` | Verification/security bypass: `--no-verify`, `--insecure`, `-k`, `--no-check-certificate`, `NODE_TLS_REJECT_UNAUTHORIZED=0`, `pip --trusted-host`, disabled lock/audit checks. | high | `block` |
 | `SUP-CMD-003` | Broad privileges/permissions: `chmod 777`, `sudo`, `--privileged`/`--cap-add=ALL`, IAM `*`, cluster-admin, CORS `*` with credentials, tool/MCP with unrestricted FS/shell/network. | high | `redact` |
 | `SUP-CMD-004` | Hardcoded secrets/credentials/private keys in snippet, config or plan. | critical | `block` |

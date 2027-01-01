@@ -835,12 +835,21 @@ def validate_journal_path(path: Path) -> list[str]:
             for err in ev_errors:
                 skip = False
                 if "sha256 does not match file content: " in err:
-                    rel = err.split("sha256 does not match file content: ", 1)[1].strip()
-                    ref_sha = refreshed.get((ev_id, rel))
-                    if ref_sha:
-                        resolved, _ = _resolve_confined(rel)
-                        if resolved is not None and _sha256_file(resolved) == ref_sha:
-                            skip = True
+                    is_refresh_snapshot = (
+                        event.get("type") == "STATUS"
+                        and "evidence_refresh" in (event.get("tags") or [])
+                    )
+                    if is_refresh_snapshot:
+                        # Historical evidence_refresh snapshots stay immutable; the
+                        # target event carries the latest hash checked against disk.
+                        skip = True
+                    else:
+                        rel = err.split("sha256 does not match file content: ", 1)[1].strip()
+                        ref_sha = refreshed.get((ev_id, rel))
+                        if ref_sha:
+                            resolved, _ = _resolve_confined(rel)
+                            if resolved is not None and _sha256_file(resolved) == ref_sha:
+                                skip = True
                 if not skip:
                     filtered.append(err)
             ev_errors = filtered

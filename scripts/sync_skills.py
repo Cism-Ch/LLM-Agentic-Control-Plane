@@ -152,7 +152,74 @@ def collect_skill_sources(skill_filter: str | None = None) -> dict[str, Path]:
     return sources
 
 
-def sync_pack_mirrors(skill_name: str | None = None, dry_run: bool = False) -> int:
+def supply_chain_gate_script() -> Path:
+    """Returns the bundled offline supply-chain gate script path."""
+    return PACK_SKILLS_DIR / "mcp-skill-supply-chain-gate" / "scripts" / "supply_chain_gate.py"
+
+
+def run_supply_chain_gate(skill_sources: dict[str, Path]) -> bool:
+    """Runs the offline baseline supply-chain gate on skill sources before syncing."""
+    script = supply_chain_gate_script()
+    if not script.is_file():
+        print(f"[FAIL] Supply-chain gate script not found: {script}")
+        return False
+    all_ok = True
+    for name, src in sorted(skill_sources.items()):
+        cmd = [
+            sys.executable,
+            str(script),
+            "--target",
+            str(src),
+            "--skip-external",
+            "--fail-on",
+            "high",
+            "--format",
+            "json",
+        ]
+        try:
+            proc = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+                timeout=120,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            print(f"[FAIL] Supply-chain gate error for {name}: {exc}")
+            all_ok = False
+            continue
+        gate = "UNKNOWN"
+        verdict = "UNKNOWN"
+        counts: dict = {}
+        if proc.stdout.strip():
+            try:
+                report = json.loads(proc.stdout)
+                if isinstance(report, dict):
+                    gate = str(report.get("gate", gate))
+                    verdict = str(report.get("verdict", verdict))
+                    raw_counts = report.get("counts")
+                    if isinstance(raw_counts, dict):
+                        counts = raw_counts
+            except json.JSONDecodeError:
+                pass
+        if proc.returncode != 0:
+            print(
+                f"[FAIL] Supply-chain gate blocked {name}: "
+                f"verdict={verdict} gate={gate} counts={counts}"
+            )
+            all_ok = False
+        else:
+            print(f"[OK] Supply-chain gate: {name} (gate={gate})")
+    return all_ok
+
+
+def sync_pack_mirrors(
+    skill_name: str | None = None,
+    dry_run: bool = False,
+    supply_chain_gate: bool = False,
+) -> int:
     """Syncs modular skills from skills/<name>/ to .agents/skills/<name>/."""
     modular = discover_modular_skills()
     if not modular:
@@ -165,6 +232,11 @@ def sync_pack_mirrors(skill_name: str | None = None, dry_run: bool = False) -> i
         targets = [skill_name]
     else:
         targets = sorted(modular)
+
+    if supply_chain_gate:
+        selected = {name: modular[name] for name in targets}
+        if not run_supply_chain_gate(selected):
+            return 1
 
     if dry_run:
         print("[DRY-RUN] Pack mirror sync preview (no files written).")
@@ -451,6 +523,7 @@ def sync_to_target(
     skill_filter: str | None = None,
     init_mode: bool = False,
     dry_run: bool = False,
+    supply_chain_gate: bool = False,
 ) -> int:
     try:
         skill_sources = collect_skill_sources(skill_filter)
@@ -467,6 +540,9 @@ def sync_to_target(
     print(f"Mode        : {'INITIALIZE + SYNC' if init_mode else 'UPDATE / SYNC'}")
     print(f"Skills      : {len(skill_sources)} ({', '.join(sorted(skill_sources))})")
     print("-" * 50)
+
+    if supply_chain_gate and not run_supply_chain_gate(skill_sources):
+        return 1
 
     if is_remote_location(location):
         if init_mode:
@@ -503,7 +579,11 @@ def sync_to_target(
     return 0
 
 
-def sync_all_targets(skill_filter: str | None = None, dry_run: bool = False) -> int:
+def sync_all_targets(
+    skill_filter: str | None = None,
+    dry_run: bool = False,
+    supply_chain_gate: bool = False,
+) -> int:
     targets = load_registry()
     if not targets:
         print("[INFO] No skill sync targets registered. Run --sync-to <TARGET> first.")
@@ -512,6 +592,8 @@ def sync_all_targets(skill_filter: str | None = None, dry_run: bool = False) -> 
         skill_sources = collect_skill_sources(skill_filter)
     except ValueError as exc:
         print(f"[FAIL] {exc}")
+        return 1
+    if supply_chain_gate and not run_supply_chain_gate(skill_sources):
         return 1
     all_ok = True
     for index, target in enumerate(targets, start=1):
@@ -582,6 +664,7 @@ def refresh_native_skills(
     skill_filter: str | None = None,
     native_sources: dict[str, str] | None = None,
     dry_run: bool = False,
+    supply_chain_gate: bool = False,
 ) -> int:
     overrides = native_sources or {}
     native = discover_native_skills()
@@ -651,6 +734,9 @@ def refresh_native_skills(
                 print(f"[FAIL] {name}: native source is missing resources/rsi-profile.json ({display_source}).")
                 errors += 1
                 continue
+            if supply_chain_gate and not run_supply_chain_gate({name: skill_dir}):
+                errors += 1
+                continue
             pack_dest = PACK_SKILLS_DIR / name
             mirror_dest = AGENT_SKILLS_DIR / name
             try:
@@ -713,6 +799,11 @@ def main(argv: list[str] | None = None) -> int:
         "--dry-run", action="store_true",
         help="Preview changes without writing files, committing, or pushing",
     )
+    parser.add_argument(
+        "--supply-chain-gate",
+        action="store_true",
+        help="Run the offline baseline supply-chain gate on skill sources before syncing; abort on high/critical findings",
+    )
     args = parser.parse_args(argv)
 
     if args.refresh_native:
@@ -721,17 +812,31 @@ def main(argv: list[str] | None = None) -> int:
         except ValueError as exc:
             print(f"[FAIL] {exc}")
             return 1
-        return refresh_native_skills(args.skill, overrides, args.dry_run)
+        return refresh_native_skills(
+            args.skill, overrides, args.dry_run, supply_chain_gate=args.supply_chain_gate
+        )
     if args.sync_targets:
         list_sync_targets(print_report=True)
         return 0
     if args.sync_all:
-        return sync_all_targets(args.skill, args.dry_run)
+        return sync_all_targets(args.skill, args.dry_run, supply_chain_gate=args.supply_chain_gate)
     if args.sync_to:
-        return sync_to_target(args.sync_to, args.skill, init_mode=False, dry_run=args.dry_run)
+        return sync_to_target(
+            args.sync_to,
+            args.skill,
+            init_mode=False,
+            dry_run=args.dry_run,
+            supply_chain_gate=args.supply_chain_gate,
+        )
     if args.init_target:
-        return sync_to_target(args.init_target, args.skill, init_mode=True, dry_run=args.dry_run)
-    return sync_pack_mirrors(args.skill, args.dry_run)
+        return sync_to_target(
+            args.init_target,
+            args.skill,
+            init_mode=True,
+            dry_run=args.dry_run,
+            supply_chain_gate=args.supply_chain_gate,
+        )
+    return sync_pack_mirrors(args.skill, args.dry_run, supply_chain_gate=args.supply_chain_gate)
 
 
 if __name__ == "__main__":

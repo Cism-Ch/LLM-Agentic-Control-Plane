@@ -75,6 +75,17 @@ class TestMemoryEvidenceRefresh(unittest.TestCase):
                 errs_after = memory_journal.validate_journal_path(journal)
                 self.assertGreaterEqual(len(errs_after), 1)
 
+                # A second refresh stays append-only and validates cleanly
+                appended_again = memory_journal.refresh_evidence(
+                    "README.md", reason="Updated README v3", journal_path=journal
+                )
+                self.assertEqual(len(appended_again), 1)
+                lines = [ln for ln in journal.read_text(encoding="utf-8").splitlines() if ln.strip()]
+                self.assertEqual(len(lines), 3)
+                self.assertEqual(json.loads(lines[0])["evidence"][0]["sha256"], sha_v1)
+                self.assertEqual(json.loads(lines[2])["supersedes"], "MEM-20270101-0001")
+                self.assertEqual(memory_journal.validate_journal_path(journal), [])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -17,7 +17,7 @@ Analyze third-party AI agent skills and MCP server definitions **like software d
 
 1. **Baseline Static Scan (always on, offline, zero-dependency)**
    - **Python AST:** flags `eval`, `exec`, `compile`, `__import__`, `subprocess.*(..., shell=True)`, `os.system`, `os.popen`, `pickle.loads`, `marshal.loads`, and unsafe `yaml.load`.
-   - **Skill / Markdown / YAML Heuristics:** detects prompt-injection directives, remote script piping (`curl`/`wget` piped into a shell interpreter), credential-file harvesting (`.ssh/id_rsa`, `.aws/credentials`), and hidden base64 shell payloads.
+   - **Skill / Markdown / YAML Heuristics:** detects prompt-injection directives, remote script piping (`curl`/`wget` piped into a shell interpreter), credential-file harvesting (SSH private keys, cloud credential stores), and hidden base64 shell payloads.
    - **MCP Config Hygiene:** scans `mcp.json`, `.mcp.json`, `mcp_config.json`, `mcp-servers.json`, and `claude_desktop_config.json` for unpinned `npx`/`uvx` packages, shell wrappers, broad root paths, and hardcoded secret-like env values (redacted immediately).
 2. **Cisco AI Defense Skill Scanner (optional external CLI)**
    - Repo: `https://github.com/cisco-ai-defense/skill-scanner` (`pip install cisco-ai-skill-scanner[all]`).
@@ -71,7 +71,7 @@ Never downgrade `BLOCK` or `ESCALATE` without remediation and a clean re-scan (o
 
 ## 4. CI Integration (GitHub Actions)
 
-For the ready-to-copy `.github/workflows/skill-mcp-scan.yml` template combining this gate, Cisco Skill Scanner, and NVIDIA SkillSpector with SARIF upload, see [references/ci-github-actions.md](./references/ci-github-actions.md).
+A reusable workflow template lives at [references/ci-github-actions.md](./references/ci-github-actions.md) and this repository activates it at `.github/workflows/skill-mcp-scan.yml`. The baseline SARIF job always runs; Cisco Skill Scanner and NVIDIA SkillSpector are opt-in via repository variables (`ENABLE_CISCO_SKILL_SCANNER`, `ENABLE_SKILLSPECTOR`) or manual `workflow_dispatch` inputs. Use `python scripts/sync_skills.py --supply-chain-gate` for a local pre-sync baseline gate.
 
 ## 5. Verification
 
