@@ -29,6 +29,7 @@ MODULES_DIR = ROOT_DIR / ".agents" / "rules" / "modules"
 SPECIALIST_CATALOG_FILE = ROOT_DIR / ".agents" / "prompts" / "rsi_specialist.md"
 TRAJECTORY_FILE = ROOT_DIR / "evals" / "logs" / "trajectory_latest.json"
 ACTIVE_SESSION_FILE = ROOT_DIR / ".agents" / "telemetry" / "active_session.json"
+ARBITER_STATE_FILE = ROOT_DIR / ".agents" / "telemetry" / "arbiter_state.json"
 CANDIDATES_FILE = ROOT_DIR / ".agents" / "telemetry" / "learning_candidates.json"
 MEMORY_JOURNAL_SCRIPT = ROOT_DIR / "evals" / "memory_journal.py"
 MAX_LINES_PER_MODULE = 80
@@ -274,6 +275,18 @@ def load_active_session() -> dict:
         return {}
     try:
         data = json.loads(ACTIVE_SESSION_FILE.read_text(encoding="utf-8", errors="ignore"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def load_arbiter_state(state_file: Path | None = None) -> dict:
+    """Loads compact arbiter_state.json (never arbiter_history.jsonl) for RSI coupling."""
+    path = state_file or ARBITER_STATE_FILE
+    if not path.exists():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8", errors="ignore"))
         return data if isinstance(data, dict) else {}
     except Exception:
         return {}
@@ -912,6 +925,7 @@ def capture_candidates(
     dry_run: bool = False,
     modules_dir: Path | None = None,
     session_file: Path | None = None,
+    arbiter_state_file: Path | None = None,
     candidates_file: Path | None = None,
 ) -> tuple[bool, str]:
     """Captures explicit or session-derived learning candidates with dedup and anti-weakening checks."""
@@ -965,6 +979,48 @@ def capture_candidates(
                     "automatable": True,
                 }
             )
+        arb_state = load_arbiter_state(arbiter_state_file)
+        if arb_state:
+            arb_bottlenecks = [
+                str(b).strip() for b in (arb_state.get("bottlenecks") or []) if str(b).strip()
+            ]
+            arb_biases = [
+                str(b).strip() for b in (arb_state.get("biases") or []) if str(b).strip()
+            ]
+            arb_reach = [
+                str(r).strip() for r in (arb_state.get("reach_gaps") or []) if str(r).strip()
+            ]
+            syc_blocked = bool(arb_state.get("sycophancy_blocked"))
+            arb_mode = str(arb_state.get("mode", "unknown"))
+            arb_conf = arb_state.get("confidence", "?")
+            if syc_blocked and "sycophancy_risk" not in arb_bottlenecks:
+                arb_bottlenecks.append("sycophancy_risk")
+            if arb_bottlenecks or arb_biases or arb_reach:
+                details = []
+                if arb_bottlenecks:
+                    details.append("bottlenecks=" + ",".join(arb_bottlenecks))
+                if arb_biases:
+                    details.append("biases=" + ",".join(arb_biases))
+                if arb_reach:
+                    details.append("reach_gaps=" + ",".join(arb_reach))
+                detail_str = "; ".join(details)
+                cand_key = ",".join(arb_bottlenecks[:2] or arb_biases[:2] or arb_reach[:2])
+                items_to_capture.append(
+                    {
+                        "title": f"Mitigate arbiter finding ({cand_key})",
+                        "rule_text": (
+                            f"Apply premise verification and guardrails for arbiter state "
+                            f"(mode={arb_mode}, conf={arb_conf}): {detail_str}."
+                        ),
+                        "module": module or "integration_ai.md",
+                        "kind": "FINDING",
+                        "scope": scope,
+                        "evidence": [f"arbiter_state.json: mode={arb_mode}, conf={arb_conf}, {detail_str}"],
+                        "rationale": "Harvested automatically from compact arbiter_state.json.",
+                        "rejected_alternatives": ["Leave recurring cognitive bottlenecks untracked."],
+                        "automatable": False,
+                    }
+                )
 
     if not items_to_capture:
         return True, "[INFO] [RSI Capture] No explicit candidate or pending FAIL -> PASS recovery found."

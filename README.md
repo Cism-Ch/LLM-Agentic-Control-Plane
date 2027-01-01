@@ -131,7 +131,7 @@ LLM-Agentic-Control-Plane/
 | # | Skill | Source Policy | Purpose | Capabilities |
 | :--- | :--- | :--- | :--- | :--- |
 | 6 | [`ship-integrity-gate`](skills/ship-integrity-gate/SKILL.md) | Modularized mirror | 9-check pre-commit/pre-release gate (CVEs via OSV.dev + PM CLI, secrets, assets, N+1, LCP, RLS, Server Actions, webhooks, migrations, env sync). | `tasks_out`, `handoff_out`, `journal_out` |
-| 7 | [`cognitive-persona-arbiter`](skills/cognitive-persona-arbiter/SKILL.md) | Modularized mirror | Deterministic mode routing, anti-sycophancy, epistemic calibration, opt-in Reach audit (9 factors) & 50-bias watchlist, compact agent contract (`--contract`), RSI gate sidecars (`--record`). | `handoff_out`, `journal_out` |
+| 7 | [`cognitive-persona-arbiter`](skills/cognitive-persona-arbiter/SKILL.md) | Modularized mirror | Deterministic mode routing, anti-sycophancy, epistemic calibration, opt-in Reach audit (9 factors) & 50-bias watchlist, compact agent contract (`--contract`), RSI gate sidecars (`--record`). | `tasks_out`, `handoff_out`, `journal_out` |
 | 8 | [`response-integrity-auditor`](skills/response-integrity-auditor/SKILL.md) | Modularized mirror | Adversarial, fact-grounded audit gate (`[VERIFIED]` vs `[HYPOTHESIS]`, `P0`/`P1`/`P2`) with `response_sidecar.py`. | `tasks_out`, `handoff_out`, `journal_out` |
 | 9 | [`cognitive-heartbeat`](skills/cognitive-heartbeat/SKILL.md) | Modularized mirror | Read-only aggregator of open AHC-1 handoff threads and open memory journal entries. | Read-only (`all false`) |
 

@@ -50,14 +50,14 @@ All 9 skills now live in the modular registry under `skills/<name>/` (5 pack-aut
 | `mcp-skill-supply-chain-gate` | `skills/` | `mcp_supply_chain` | `TASK-MCP` / `MCP` | `ai-safety-auditor` | all `true` | `skills/mcp-skill-supply-chain-gate/scripts/supply_chain_gate.py --target ...` |
 | `ship-integrity-gate` | `skills/` (native-sourced) | `ship_integrity` | `TASK-SHIP` / `SHIP` | `lead` | all `true` | `skills/ship-integrity-gate/scripts/ship_integrity_gate.py` |
 | `response-integrity-auditor` | `skills/` (native-sourced) | `response_integrity` | `TASK-RESP` / `RESP` | `lead` | all `true` | `skills/response-integrity-auditor/scripts/response_sidecar.py --findings ...` |
-| `cognitive-persona-arbiter` | `skills/` (native-sourced) | `cognitive_arbitration` | `TASK-ARB` / `ARB` | `lead` | `tasks_out: false`, `handoff_out` / `journal_out: true` | `skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --contract` / `--record [--biases ...] [--reach-gaps ...] --handoff-out ... --journal-out ...` |
+| `cognitive-persona-arbiter` | `skills/` (native-sourced) | `cognitive_arbitration` | `TASK-ARB` / `ARB` | `lead` | all `true` | `skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --contract` / `--record [--biases ...] [--reach-gaps ...] --tasks-out ... --handoff-out ... --journal-out ...` |
 | `cognitive-heartbeat` | `skills/` (native-sourced) | `cognitive_heartbeat` | `TASK-HB` / `HB` | `lead` | all `false` (read-only aggregator) | no output flags; consumes `handoff_bus.py list` and `memory_journal.py summary` |
 
 Notes:
 - All 9 skills are sourced from `skills/<name>/`; `.agents/skills/<name>/` mirrors are identical copies.
 - `ai-safety-auditor` hands off to `ai-gouvernance-auditor` (`inbox --to ai-gouvernance-auditor`).
 - `mcp-skill-supply-chain-gate` emits `TASK-MCP-XX` entries and hands off to `ai-safety-auditor`; its CLI also supports `--format text|json|sarif` and `--out`.
-- `cognitive-persona-arbiter` ships a compact agent contract (`resources/agent-contract.json`, `references/agent-contract.md`) linked from `resources/rsi-profile.json`; `--contract` prints it, `--validate-contract` checks profile/catalog/reference consistency, and `--handoff-out`/`--journal-out` are only accepted together with `--record`.
+- `cognitive-persona-arbiter` ships a compact agent contract (`resources/agent-contract.json`, `references/agent-contract.md`) linked from `resources/rsi-profile.json`; `--contract` prints it, `--validate-contract` checks profile/catalog/reference consistency, and `--tasks-out`/`--handoff-out`/`--journal-out` are only accepted together with `--record`.
 - `cognitive-heartbeat` never emits drafts; it reports open threads and memory entries.
 
 ---

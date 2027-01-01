@@ -99,7 +99,7 @@
     "footer_format": "> [Arbiter] mode: <mode> | override: <true|false> | bottlenecks: <list|none> | sycophancy_blocked: <true|false> | conf: <0.00>",
     "footer_silent_when": "Override is false and no bottleneck, bias, or reach gap is recorded.",
     "cli": {
-      "record": "python <skill_dir>/scripts/arbiter_audit.py --record --mode <mode> --override <true|false> --bottlenecks <list|none> --sycophancy-blocked <true|false> --confidence <0.00-1.00> [--biases <ids>] [--reach-gaps <ids>] [--assumptions <text>] [--handoff-out <file>] [--journal-out <file>]",
+      "record": "python <skill_dir>/scripts/arbiter_audit.py --record --mode <mode> --override <true|false> --bottlenecks <list|none> --sycophancy-blocked <true|false> --confidence <0.00-1.00> [--biases <ids>] [--reach-gaps <ids>] [--assumptions <text>] [--tasks-out <file>] [--handoff-out <file>] [--journal-out <file>]",
       "audit": "python <skill_dir>/scripts/arbiter_audit.py [--strict] [--json]",
       "contract": "python <skill_dir>/scripts/arbiter_audit.py --contract",
       "validate_contract": "python <skill_dir>/scripts/arbiter_audit.py --validate-contract"
@@ -113,7 +113,7 @@
     "task_prefix": "TASK-ARB",
     "record_prefix": "ARB",
     "handoff_target": "lead",
-    "capabilities": {"tasks_out": false, "handoff_out": true, "journal_out": true},
+    "capabilities": {"tasks_out": true, "handoff_out": true, "journal_out": true},
     "gate_mapping": [
       {"gate": "BLOCK", "outcome": "SYCOPHANCY_BLOCKED", "condition": "sycophancy_blocked is true."},
       {"gate": "ESCALATE", "outcome": "PREMISE_UNVERIFIED", "condition": "sycophancy_risk is present without override."},
@@ -127,6 +127,6 @@
       "python evals/memory_journal.py render"
     ],
     "never_write_directly": ["docs/TASKS.md", "docs/handoffs/", "docs/memory/"],
-    "handoff_rule": "Emit --handoff-out and --journal-out only together with --record; never edit docs/ or protocol SSOT files directly."
+    "handoff_rule": "Emit --tasks-out, --handoff-out and --journal-out only together with --record; never edit docs/ or protocol SSOT files directly."
   }
 }

@@ -143,6 +143,12 @@
   - **Target files:** `skills/cognitive-persona-arbiter/*`, `.agents/skills/cognitive-persona-arbiter/*`, `scripts/validate_pack.py`, `evals/tests/test_arbiter_skill.py`, `README.md`, `docs/RSI_INTEROP.md`, `docs/LACP_ARCHITECTURE.md`, `docs/memory/*`, `docs/TASKS.md`
   - **Acceptance criteria:** tests cover contract validation, 50 unique biases, reach/bias recording, unknown-id rejection, legacy v2.2 compatibility, RSI sidecar findings, trigger guard; docs updated; `sync_skills.py`, `validate_pack.py`, unit tests, `security_audit.py`, `--guardrail`, `--sprint-gate`, and `run_fullstack_eval.py` 100/100 pass.
 
+## Active Sprint 17: Cognitive Persona Arbiter <-> RSI Automation
+
+- [x] **`TASK-ARB-RSI-01` - Automate arbiter_state coupling, autocap harvesting, and `--tasks-out`**
+  - **Target files:** `evals/memory_engine.py`, `evals/rsi_orchestrator.py`, `skills/cognitive-persona-arbiter/scripts/arbiter_audit.py`, `skills/cognitive-persona-arbiter/resources/rsi-profile.json`, `skills/cognitive-persona-arbiter/resources/agent-contract.json`, `.agents/skills/cognitive-persona-arbiter/*`, `evals/tests/test_arbiter_rsi_automation.py`, `evals/tests/test_arbiter_skill.py`, `README.md`, `docs/RSI_INTEROP.md`, `docs/TASKS.md`
+  - **Acceptance criteria:** `memory_engine.py` reads compact `arbiter_state.json` (never `arbiter_history.jsonl`) and harvests bottlenecks/biases/reach_gaps/sycophancy_blocked into `--capture`; `rsi_orchestrator.py --pulse` displays arbiter state; `arbiter_audit.py --record --tasks-out` writes deterministic `TASK-ARB-XX` Markdown and `rsi-profile.json` declares `tasks_out: true`; synced, docs updated, unit tests, `validate_pack.py`, `security_audit.py`, and `run_fullstack_eval.py` 100/100 pass.
+
 ## Completed Tasks History
 
 | Date | Task ID | Title & Description | Created / Modified Files |

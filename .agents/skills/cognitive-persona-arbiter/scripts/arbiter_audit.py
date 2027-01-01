@@ -610,15 +610,80 @@ def build_rsi_sidecar(entry: dict[str, Any], target: str) -> dict[str, Any]:
     }
 
 
+def build_tasks_md(entry: dict[str, Any], target: str) -> tuple[str, list[str]]:
+    """Build deterministic TASK-ARB-XX Markdown backlog items from an arbitration record."""
+    items: list[tuple[str, str, str]] = []
+    mode = str(entry.get("mode", "unknown"))
+    conf = float(entry.get("confidence", 0.0))
+    if entry.get("sycophancy_blocked"):
+        items.append(
+            (
+                "HIGH",
+                "Resolve blocked sycophancy premise",
+                f"Verify user premise and keep guardrails strict in mode={mode} (conf={conf:.2f}).",
+            )
+        )
+    for bn in entry.get("bottlenecks") or []:
+        items.append(
+            (
+                "MEDIUM",
+                f"Mitigate arbitration bottleneck `{bn}`",
+                f"Review cause of `{bn}` in target `{target}` and capture rule if recurring.",
+            )
+        )
+    for bias in entry.get("biases") or []:
+        items.append(
+            (
+                "MEDIUM",
+                f"Apply countermeasure for bias `{bias}`",
+                "Document bias check and countermeasure in task/review artifact.",
+            )
+        )
+    for gap in entry.get("reach_gaps") or []:
+        items.append(
+            (
+                "LOW",
+                f"Close reach audit gap `{gap}`",
+                "Run targeted verification to close the flagged reach factor.",
+            )
+        )
+    lines = [
+        f"# Cognitive Persona Arbiter Backlog ({target})",
+        "",
+        f"Mode: `{mode}` | Override: `{str(bool(entry.get('override'))).lower()}` | Confidence: `{conf:.2f}`",
+        "",
+    ]
+    task_ids: list[str] = []
+    if not items:
+        lines.append("No follow-up arbitration tasks required.")
+        return "\n".join(lines) + "\n", task_ids
+    for idx, (sev, title, action) in enumerate(items, start=1):
+        tid = f"TASK-ARB-{idx:02d}"
+        task_ids.append(tid)
+        lines.append(f"- [ ] `{tid}` [{sev}] {title}")
+        lines.append(f"  - **Target files:** `{target}`")
+        lines.append(f"  - **Action:** {action}")
+    return "\n".join(lines) + "\n", task_ids
+
+
 def write_rsi_outputs(
     entry: dict[str, Any],
     target: str,
     *,
     handoff_out: Path | None = None,
     journal_out: Path | None = None,
+    tasks_out: Path | None = None,
 ) -> None:
-    """Write optional RSI handoff sidecar and JSONL memory journal drafts."""
+    """Write optional RSI tasks backlog, handoff sidecar, and JSONL memory journal drafts."""
+    task_ids: list[str] = []
+    if tasks_out is not None:
+        tasks_md, task_ids = build_tasks_md(entry, target)
+        tasks_out.parent.mkdir(parents=True, exist_ok=True)
+        tasks_out.write_text(tasks_md, encoding="utf-8")
+        print(f"[OK] Wrote arbiter backlog to {tasks_out}")
     sidecar = build_rsi_sidecar(entry, target)
+    if task_ids:
+        sidecar["task_ids"] = task_ids
     if handoff_out is not None:
         handoff_out.parent.mkdir(parents=True, exist_ok=True)
         handoff_out.write_text(
@@ -652,6 +717,7 @@ def record_event(
     lock_timeout: float = DEFAULT_LOCK_TIMEOUT,
     handoff_out: Path | None = None,
     journal_out: Path | None = None,
+    tasks_out: Path | None = None,
 ) -> int:
     """Validate and atomically record an arbitration event to state + append-only history."""
     timestamp = ts or datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
@@ -742,13 +808,14 @@ def record_event(
         f"bottlenecks: {bn_display} | sycophancy_blocked: {str(sycophancy_blocked).lower()} | "
         f"conf: {entry['confidence']:.2f}"
     )
-    if handoff_out is not None or journal_out is not None:
+    if handoff_out is not None or journal_out is not None or tasks_out is not None:
         try:
             write_rsi_outputs(
                 entry,
                 str(history_path.parent),
                 handoff_out=handoff_out,
                 journal_out=journal_out,
+                tasks_out=tasks_out,
             )
         except OSError as exc:
             print(f"[ERROR] Failed to write RSI outputs: {exc}", file=sys.stderr)
@@ -1211,6 +1278,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         default=None,
         help="Optional path to write memory journal drafts (JSONL).",
     )
+    record_group.add_argument(
+        "--tasks-out",
+        type=Path,
+        default=None,
+        help="Optional path to write deterministic TASK-ARB-XX Markdown backlog.",
+    )
 
     return parser.parse_args(argv)
 
@@ -1250,11 +1323,12 @@ def main(argv: list[str] | None = None) -> int:
             lock_timeout=args.lock_timeout,
             handoff_out=args.handoff_out,
             journal_out=args.journal_out,
+            tasks_out=args.tasks_out,
         )
 
-    if args.handoff_out is not None or args.journal_out is not None:
+    if args.handoff_out is not None or args.journal_out is not None or args.tasks_out is not None:
         print(
-            "[ERROR] --handoff-out/--journal-out are only supported with --record.",
+            "[ERROR] --tasks-out/--handoff-out/--journal-out are only supported with --record.",
             file=sys.stderr,
         )
         return 1

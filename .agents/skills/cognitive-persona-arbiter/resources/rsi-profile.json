@@ -8,7 +8,7 @@
   "contract": "resources/agent-contract.json",
   "contract_version": "1.0",
   "capabilities": {
-    "tasks_out": false,
+    "tasks_out": true,
     "handoff_out": true,
     "journal_out": true
   }

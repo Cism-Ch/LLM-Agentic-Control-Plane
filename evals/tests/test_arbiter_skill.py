@@ -62,7 +62,7 @@ class ArbiterContractTests(unittest.TestCase):
         )
         self.assertEqual(contract["rsi"]["domain"], "cognitive_arbitration")
         self.assertEqual(contract["rsi"]["task_prefix"], "TASK-ARB")
-        self.assertEqual(contract["rsi"]["capabilities"]["tasks_out"], False)
+        self.assertEqual(contract["rsi"]["capabilities"]["tasks_out"], True)
 
         validate = run_cli(["--validate-contract"], ROOT)
         self.assertEqual(validate.returncode, 0, validate.stderr)

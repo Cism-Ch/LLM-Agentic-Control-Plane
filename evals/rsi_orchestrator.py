@@ -672,6 +672,21 @@ def run_session_pulse() -> None:
         pass
 
     try:
+        from memory_engine import load_arbiter_state
+        arb = load_arbiter_state()
+        if arb:
+            bns = ",".join(str(b) for b in (arb.get("bottlenecks") or [])) or "none"
+            conf = float(arb.get("confidence", 0.0))
+            print(
+                f"   Arbiter State  : mode={arb.get('mode', '?')} | "
+                f"override={str(bool(arb.get('persona_override'))).lower()} | "
+                f"bottlenecks={bns} | syc_blocked={str(bool(arb.get('sycophancy_blocked'))).lower()} | "
+                f"conf={conf:.2f}"
+            )
+    except Exception:
+        pass
+
+    try:
         import memory_journal
         mj = memory_journal.summarize_journal()
         if mj.get("total", 0) > 0:
