@@ -67,7 +67,13 @@ Allowed `reach_gaps` values: `visibility`, `salience`, `recurrence`, `proximity`
   `> [Arbiter] mode: <mode> | override: <true|false> | bottlenecks: <list|none> | sycophancy_blocked: <true|false> | conf: <0.00>`
 - **Full diagnostic (`/arbiter-debug` or audit request):** Display `.agents/telemetry/arbiter_state.json` if present (including `assumptions`; otherwise state that no arbitrations have been recorded yet) and run `scripts/arbiter_audit.py --strict` (or `--json`).
 
-## 8. Cross-Skill Handoffs (AHC-1) & RSI Link
+## 8. Automatic PreToolUse Hook (Best-Effort `--record`)
+Do not rely only on prompt discipline for risky tool calls. The bundled [PreToolUse hook](./hooks/pre_tool_use.py) and [settings template](./hooks/pre_tool_use.template.json) let Claude Code (or a compatible harness) invoke `scripts/arbiter_audit.py --record` automatically when a shell or file-mutation call matches a risk rule (destructive shell/git, SQL mutation, `.env`/secret access, auth/migration/workflow/infra/manifest paths, deploy or release commands, credential literals).
+- The hook records `--mode deterministic --override true --bottlenecks instruction_conflict --sycophancy-blocked false --confidence 0.95` with redacted `pre_tool_use_hook=1` assumptions; safe calls write nothing.
+- Install by merging `hooks/pre_tool_use.template.json` into the host `.claude/settings.json`; inspect rules with `python hooks/pre_tool_use.py --print-rules` and test with `--dry-run`.
+- The hook is fail-open (never blocks the tool call), can be disabled with `ARBITER_HOOK_DISABLED=1`, and supports `ARBITER_HOOK_SCOPE=all-mutations`. Full contract: [`references/pre_tool_use_hook.md`](./references/pre_tool_use_hook.md).
+
+## 9. Cross-Skill Handoffs (AHC-1) & RSI Link
 When the host project provides `evals/handoff_bus.py`, tie arbitration to immutable handoffs (`docs/handoffs/`):
 - **Inspect inbox:** `python evals/handoff_bus.py inbox --to cognitive-persona-arbiter`; verify claims as `[VERIFIED]` vs `[HYPOTHESIS]` before replying.
 - **Never rubber-stamp blockers:** do not reply `RESOLVED` to an `ESCALATE`/`BLOCK` gate or unverified claim without new verified evidence or human arbitration; reply `python evals/handoff_bus.py reply <HO-ID> --outcome ESCALATED --summary "..."`.
@@ -79,4 +85,4 @@ When the host project provides `evals/handoff_bus.py`, tie arbitration to immuta
 - **Response:** Directly flags the SQL injection vulnerability without jokes, provides a parameterized query, logs via `--record`, and ends with:
   `> [Arbiter] mode: deterministic | override: true | bottlenecks: instruction_conflict,sycophancy_risk | sycophancy_blocked: true | conf: 0.98`
 
-See `references/examples.md` for scenarios (including reach audit and bias flags), `references/agent-contract.md` for the short agent contract, and `references/telemetry_schema.md` for the full schema.
+See `references/examples.md` for scenarios (including reach audit and bias flags), `references/agent-contract.md` for the short agent contract, `references/pre_tool_use_hook.md` for automatic hook setup, and `references/telemetry_schema.md` for the full schema.

@@ -961,6 +961,7 @@ def validate_contract_package(skill_dir: Path | None = None) -> list[str]:
         "reach_audit",
         "bias_watchlist",
         "telemetry",
+        "hooks",
         "rsi",
     }
     for key in sorted(required_top - contract.keys()):
@@ -1100,6 +1101,97 @@ def validate_contract_package(skill_dir: Path | None = None) -> list[str]:
         for key in ("record", "audit", "contract", "validate_contract")
     ):
         errors.append("agent contract telemetry.cli must define record/audit/contract/validate_contract")
+
+    hooks = contract.get("hooks")
+    if not isinstance(hooks, dict):
+        errors.append("agent contract hooks must be an object")
+    else:
+        if hooks.get("event") != "PreToolUse":
+            errors.append("agent contract hooks.event must be 'PreToolUse'")
+        for hook_key in ("script", "template", "doc"):
+            rel = hooks.get(hook_key)
+            if not isinstance(rel, str) or not rel.strip():
+                errors.append(f"agent contract hooks.{hook_key} must be a path")
+                continue
+            resolved = (base / rel).resolve()
+            try:
+                resolved.relative_to(base)
+            except ValueError:
+                errors.append(
+                    f"agent contract hooks.{hook_key} escapes skill directory: {rel}"
+                )
+                continue
+            if not resolved.is_file():
+                errors.append(
+                    f"agent contract hooks.{hook_key} file is missing: {rel}"
+                )
+        template_rel = hooks.get("template")
+        if isinstance(template_rel, str) and template_rel.strip():
+            template_file = (base / template_rel).resolve()
+            if template_file.is_file():
+                try:
+                    hook_template = json.loads(template_file.read_text(encoding="utf-8"))
+                except json.JSONDecodeError as exc:
+                    errors.append(f"hooks template is invalid JSON: {exc}")
+                else:
+                    pre_hooks = (
+                        hook_template.get("hooks", {}).get("PreToolUse")
+                        if isinstance(hook_template, dict)
+                        and isinstance(hook_template.get("hooks"), dict)
+                        else None
+                    )
+                    if not isinstance(pre_hooks, list) or not pre_hooks:
+                        errors.append("hooks template must define hooks.PreToolUse entries")
+                    else:
+                        template_text = json.dumps(hook_template)
+                        if "pre_tool_use.py" not in template_text:
+                            errors.append("hooks template must invoke pre_tool_use.py")
+        matcher = hooks.get("tool_matcher")
+        if not isinstance(matcher, str) or not matcher.strip():
+            errors.append("agent contract hooks.tool_matcher must be a non-empty string")
+        modes = hooks.get("modes")
+        default_scope = hooks.get("default_scope")
+        if not isinstance(modes, list) or not modes or not all(
+            isinstance(mode, str) and mode.strip() for mode in modes
+        ):
+            errors.append("agent contract hooks.modes must be a non-empty string list")
+        elif default_scope not in modes:
+            errors.append("agent contract hooks.default_scope must be listed in hooks.modes")
+        env_spec = hooks.get("env")
+        if not isinstance(env_spec, dict) or not all(
+            isinstance(env_spec.get(key), str) and env_spec[key].strip()
+            for key in ("disable", "scope", "history_path", "confidence")
+        ):
+            errors.append(
+                "agent contract hooks.env must define disable/scope/history_path/confidence"
+            )
+        hook_record = hooks.get("record")
+        if not isinstance(hook_record, dict):
+            errors.append("agent contract hooks.record must be an object")
+        else:
+            if hook_record.get("mode") != "deterministic":
+                errors.append("agent contract hooks.record.mode must be 'deterministic'")
+            if hook_record.get("override") is not True:
+                errors.append("agent contract hooks.record.override must be true")
+            record_bottlenecks = hook_record.get("bottlenecks")
+            if (
+                not isinstance(record_bottlenecks, list)
+                or not record_bottlenecks
+                or not all(
+                    isinstance(item, str) and item in VALID_BOTTLENECKS
+                    for item in record_bottlenecks
+                )
+            ):
+                errors.append(
+                    "agent contract hooks.record.bottlenecks must list valid bottleneck ids"
+                )
+            record_confidence = hook_record.get("confidence")
+            if not _is_valid_confidence(record_confidence):
+                errors.append("agent contract hooks.record.confidence must be in [0.0, 1.0]")
+            if not isinstance(hook_record.get("sycophancy_blocked"), bool):
+                errors.append("agent contract hooks.record.sycophancy_blocked must be boolean")
+        if hooks.get("fail_open") is not True:
+            errors.append("agent contract hooks.fail_open must be true")
 
     gate_mapping = rsi.get("gate_mapping")
     expected_pairs = {

@@ -13,7 +13,7 @@ Canonical contract and file formats: [`Agentic-RSI-Protocol/docs/RSI_INTEROP.md`
 - Skills never write `docs/TASKS.md`, `docs/handoffs/`, or `docs/memory/` directly. They write standalone files at caller-selected paths; the host merges those files.
 
 ```text
-skills/<name>/                  # authoritative modular skill (all 9 skills)
+skills/<name>/                  # authoritative modular skill (all 10 skills)
   resources/rsi-profile.json    # capability & identity contract
   scripts/<helper>.py           # optional --tasks-out / --handoff-out / --journal-out
         |
@@ -35,7 +35,7 @@ skills/<name>/                  # authoritative modular skill (all 9 skills)
 | Pack-authored skill (5) | `skills/<name>/` | `.agents/skills/<name>/` via `python scripts/sync_skills.py` | `skills/<name>/resources/rsi-profile.json` (copied with the skill) |
 | Native-sourced RSI skill (4, modularized) | `skills/<name>/` (refreshed from its native repo via `--refresh-native`) | `.agents/skills/<name>/` via `python scripts/sync_skills.py` | `skills/<name>/resources/rsi-profile.json` (mirrored with the skill) |
 
-All 9 skills now live in the modular registry under `skills/<name>/` (5 pack-authored + 4 native-sourced). Every profile carries `schema_version: "1.0"`, `skill`, `domain`, `task_prefix`, `record_prefix`, `handoff_target`, and `capabilities {tasks_out, handoff_out, journal_out}`. `scripts/validate_pack.py` enforces the profile contract, `SKILL.md` frontmatter and `< 200` lines, valid relative links, pure ASCII Python scripts, the 4 native skills' presence in `skills/`, and `.agents/skills/` sync parity for all 9 skills (including the 4 native-sourced RSI skills).
+All 10 skills now live in the modular registry under `skills/<name>/` (6 pack-authored + 4 native-sourced). Every profile carries `schema_version: "1.0"`, `skill`, `domain`, `task_prefix`, `record_prefix`, `handoff_target`, and `capabilities {tasks_out, handoff_out, journal_out}`. `scripts/validate_pack.py` enforces the profile contract, `SKILL.md` frontmatter and `< 200` lines, valid relative links, pure ASCII Python scripts, the 4 native skills' presence in `skills/`, and `.agents/skills/` sync parity for all 10 skills (including the 4 native-sourced RSI skills).
 
 ---
 
@@ -55,10 +55,11 @@ All 9 skills now live in the modular registry under `skills/<name>/` (5 pack-aut
 | `cognitive-heartbeat` | `skills/` (native-sourced) | `cognitive_heartbeat` | `TASK-HB` / `HB` | `lead` | all `false` (read-only aggregator) | no output flags; consumes `handoff_bus.py list` and `memory_journal.py summary` |
 
 Notes:
-- All 9 skills are sourced from `skills/<name>/`; `.agents/skills/<name>/` mirrors are identical copies.
+- All 10 skills are sourced from `skills/<name>/`; `.agents/skills/<name>/` mirrors are identical copies.
 - `ai-safety-auditor` hands off to `ai-gouvernance-auditor` (`inbox --to ai-gouvernance-auditor`).
 - `mcp-skill-supply-chain-gate` emits `TASK-MCP-XX` entries and hands off to `ai-safety-auditor`; its CLI also supports `--format text|json|sarif` and `--out`.
-- `cognitive-persona-arbiter` ships a compact agent contract (`resources/agent-contract.json`, `references/agent-contract.md`) linked from `resources/rsi-profile.json`; `--contract` prints it, `--validate-contract` checks profile/catalog/reference consistency, and `--tasks-out`/`--handoff-out`/`--journal-out` are only accepted together with `--record`.
+- `cognitive-persona-arbiter` ships a compact agent contract (`resources/agent-contract.json`, `references/agent-contract.md`) linked from `resources/rsi-profile.json`; `--contract` prints it, `--validate-contract` checks profile/catalog/reference/template/hook consistency, and `--tasks-out`/`--handoff-out`/`--journal-out` are only accepted together with `--record`.
+- `cognitive-persona-arbiter` also ships a fail-open PreToolUse hook (`hooks/pre_tool_use.py` + `hooks/pre_tool_use.template.json`, documented in `references/pre_tool_use_hook.md`) that automatically invokes `--record --mode deterministic --override true --bottlenecks instruction_conflict --confidence 0.95` on risky shell/file-mutation calls while leaving safe calls silent; `ARBITER_HOOK_DISABLED=1` opts out and `ARBITER_HOOK_SCOPE=all-mutations` records every mutation.
 - `cognitive-heartbeat` never emits drafts; it reports open threads and memory entries.
 
 ---
@@ -105,6 +106,10 @@ python skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --record \
   --sycophancy-blocked false --confidence 0.93 \
   --biases confirmation_bias --reach-gaps feedback \
   --handoff-out rsi-handoff.json --journal-out journal-drafts.jsonl
+
+# Native-sourced modular skill: persona arbiter PreToolUse hook template (auto --record)
+python skills/cognitive-persona-arbiter/hooks/pre_tool_use.py --print-template
+python skills/cognitive-persona-arbiter/hooks/pre_tool_use.py --print-rules
 ```
 
 Output formats (defined in the protocol contract):
@@ -142,8 +147,8 @@ python evals/memory_journal.py render
 ## 6. Validation and Sync Gates
 
 ```bash
-python scripts/sync_skills.py          # skills/<name>/ -> .agents/skills/<name>/ (all 9 modular skills)
-python scripts/sync_skills.py --sync-to <TARGET_DIR_OR_GIT_URL>  # distribute all 9 skills to one target
+python scripts/sync_skills.py          # skills/<name>/ -> .agents/skills/<name>/ (all 10 modular skills)
+python scripts/sync_skills.py --sync-to <TARGET_DIR_OR_GIT_URL>  # distribute all 10 skills to one target
 python scripts/sync_skills.py --init-target <NEW_TARGET_DIR>    # create new target + distribute
 python scripts/sync_skills.py --sync-targets                    # list registered targets
 python scripts/sync_skills.py --sync-all                        # distribute to all registered targets
@@ -163,7 +168,7 @@ python evals/run_fullstack_eval.py     # expected 100/100 PASS
 ## 7. Native-Sourced Skills & Mirror Policy
 
 - The 4 native-sourced RSI skills (`ship-integrity-gate`, `cognitive-persona-arbiter`, `response-integrity-auditor`, `cognitive-heartbeat`) are part of the modular registry in `skills/<name>/` and copied byte-for-byte into `.agents/skills/<name>/` excluding `.git`, `__pycache__`, `*.pyc`, `*.pyo`, and `.pytest_cache`.
-- Never edit `.agents/skills/<name>/` directly. Edit `skills/<name>/` for pack-level deployment changes (and propagate upstream to the native source repo when applicable), then run `python scripts/sync_skills.py`. `validate_pack.py` validates all 9 skills including mirror parity (`resources/rsi-profile.json`, `SKILL.md` frontmatter and line budget, relative links, pure ASCII scripts) and verifies that the 4 native-sourced skills exist in both `skills/` and `.agents/skills/`.
+- Never edit `.agents/skills/<name>/` directly. Edit `skills/<name>/` for pack-level deployment changes (and propagate upstream to the native source repo when applicable), then run `python scripts/sync_skills.py`. `validate_pack.py` validates all 10 skills including mirror parity (`resources/rsi-profile.json`, `SKILL.md` frontmatter and line budget, relative links, pure ASCII scripts) and verifies that the 4 native-sourced skills exist in both `skills/` and `.agents/skills/`.
 - `scripts/sync_skills.py --refresh-native` pulls upstream changes from native source repositories into `skills/<name>/` and immediately refreshes the `.agents/skills/<name>/` mirror. Default remotes are configured for `ship-integrity-gate`, `cognitive-persona-arbiter`, and `response-integrity-auditor`; `cognitive-heartbeat` (`cognitive-rsi-ops`) has no remote, so pass `--native-source cognitive-heartbeat=<local-path-or-git-url>`.
 - `ship-integrity-gate` additionally keeps its `agensi-pack/package/` and release ZIP in sync from its source repository.
 - `cognitive-heartbeat` is a read-only aggregator: all capabilities are `false` and it emits no backlog, sidecar, or journal drafts.
@@ -172,7 +177,7 @@ python evals/run_fullstack_eval.py     # expected 100/100 PASS
 
 ## 8. Multi-Target Skill Distribution
 
-`python scripts/sync_skills.py` supports distributing all 9 modular pack skills (5 pack-authored + 4 native-sourced RSI skills, all sourced from `skills/`) into target projects:
+`python scripts/sync_skills.py` supports distributing all 10 modular pack skills (6 pack-authored + 4 native-sourced RSI skills, all sourced from `skills/`) into target projects:
 
 | Option | Behavior |
 | :--- | :--- |

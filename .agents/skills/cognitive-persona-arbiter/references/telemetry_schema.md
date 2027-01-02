@@ -10,6 +10,8 @@ Telemetry files live in the user's host repository (never inside the skill packa
 - `.agents/telemetry/arbiter_history.jsonl`: Append-only long-term log (one compact JSON object per line). **Never load this file into the LLM context window.**
 - `.agents/telemetry/.arbiter_telemetry.lock`: OS-level exclusive lock file (`msvcrt.locking` on Windows, `fcntl.flock` on POSIX) used by `--record` to serialize concurrent multi-agent writes. Automatically released by the OS on process exit or crash.
 
+The optional `hooks/pre_tool_use.py` PreToolUse hook writes the same files only when a risky tool call is classified. Its entries carry `pre_tool_use_hook=1`, `tool=...`, `risk_rules=...`, `scope=...`, and a redacted, length-capped `detail=...` in `assumptions`; the hook is fail-open and disabled by `ARBITER_HOOK_DISABLED=1`.
+
 ## Field Mapping (`arbiter_history.jsonl` vs `arbiter_state.json`)
 
 | Concept | `arbiter_history.jsonl` Key | `arbiter_state.json` Key | Type & Constraints |

@@ -71,6 +71,10 @@ python scripts/arbiter_audit.py --record \
   [--assumptions "note"] [--handoff-out rsi-handoff.json] [--journal-out journal-drafts.jsonl]
 ```
 
+## 7b. PreToolUse Hook (Automatic `--record`)
+
+When the host supports hooks, install `hooks/pre_tool_use.py` with `hooks/pre_tool_use.template.json` so risky shell/file-mutation calls automatically invoke `--record` (`deterministic`, `override: true`, `instruction_conflict`, confidence `0.95`). Safe calls write nothing, details are redacted, and the hook is fail-open. Disable with `ARBITER_HOOK_DISABLED=1`; see [`pre_tool_use_hook.md`](pre_tool_use_hook.md).
+
 ## 8. RSI Protocol Link
 
 The skill remains standalone-first and maps every recorded event to the Agentic RSI Protocol:

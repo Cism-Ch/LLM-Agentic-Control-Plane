@@ -11,7 +11,10 @@
     "cli": "scripts/arbiter_audit.py",
     "profile": "resources/rsi-profile.json",
     "telemetry_schema": "references/telemetry_schema.md",
-    "examples": "references/examples.md"
+    "examples": "references/examples.md",
+    "pre_tool_use_hook": "hooks/pre_tool_use.py",
+    "pre_tool_use_template": "hooks/pre_tool_use.template.json",
+    "pre_tool_use_doc": "references/pre_tool_use_hook.md"
   },
   "load_rule": "Before technical, review, evaluation, or factual project questions, load SKILL.md or run scripts/arbiter_audit.py --contract and apply this contract on every turn.",
   "turn_loop": [
@@ -86,6 +89,29 @@
     "count": 50,
     "trigger": "User asks for a bias check, or a premise, estimate, or decision appears overconfident, repetitive, or socially pressured.",
     "rule": "Flag only biases that materially affect the current answer or plan; map ids to --biases and state the countermeasure applied."
+  },
+  "hooks": {
+    "event": "PreToolUse",
+    "script": "hooks/pre_tool_use.py",
+    "template": "hooks/pre_tool_use.template.json",
+    "doc": "references/pre_tool_use_hook.md",
+    "tool_matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit",
+    "default_scope": "risky",
+    "modes": ["risky", "all-mutations"],
+    "env": {
+      "disable": "ARBITER_HOOK_DISABLED",
+      "scope": "ARBITER_HOOK_SCOPE",
+      "history_path": "ARBITER_HOOK_HISTORY_PATH",
+      "confidence": "ARBITER_HOOK_CONFIDENCE"
+    },
+    "record": {
+      "mode": "deterministic",
+      "override": true,
+      "bottlenecks": ["instruction_conflict"],
+      "sycophancy_blocked": false,
+      "confidence": 0.95
+    },
+    "fail_open": true
   },
   "telemetry": {
     "state_file": ".agents/telemetry/arbiter_state.json",

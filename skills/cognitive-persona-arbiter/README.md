@@ -2,7 +2,7 @@
 
 Anti-drift cognitive regulation middleware for AI coding agents. It decouples logical reasoning from agent personas, blocks sycophancy, enforces epistemic confidence calibration, adds opt-in **Reach audit** (9 factors) and **50-bias watchlist** capabilities, ships a compact **agent contract** linked to the Agentic RSI Protocol, and logs append-only telemetry **without polluting the model's context window**.
 
-Packaged as a self-contained skill (`SKILL.md`, `scripts/`, `references/`, `resources/`, `assets/`) that works in local `.agents/skills/` workspaces and standalone Agensi packaging.
+Packaged as a self-contained skill (`SKILL.md`, `scripts/`, `hooks/`, `references/`, `resources/`, `assets/`) that works in local `.agents/skills/` workspaces and standalone Agensi packaging.
 
 ## Package & Runtime Layout
 
@@ -14,11 +14,15 @@ Packaged as a self-contained skill (`SKILL.md`, `scripts/`, `references/`, `reso
 │       ├── README.md                         # Skill documentation
 │       ├── scripts/
 │       │   └── arbiter_audit.py              # Atomic recorder, validator, contract & audit CLI
+│       ├── hooks/
+│       │   ├── pre_tool_use.py               # Fail-open PreToolUse auto --record hook
+│       │   └── pre_tool_use.template.json    # Claude Code hooks settings snippet
 │       ├── references/
 │       │   ├── agent-contract.md             # Short copy-paste agent contract + RSI mapping
 │       │   ├── reach_audit.md                # 9-factor Reach architecture + 3-step audit
 │       │   ├── bias_catalog.md               # 50 biases grouped by family with countermeasures
 │       │   ├── telemetry_schema.md           # Full schema, calibration & CLI reference
+│       │   ├── pre_tool_use_hook.md          # Hook install, risk rules, env controls, safety
 │       │   └── examples.md                   # Before/after arbitration scenarios
 │       ├── resources/
 │       │   ├── agent-contract.json           # Machine-readable contract (--contract)
@@ -88,6 +92,22 @@ python .agents/skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --recor
   --assumptions "Runtime feedback requires integration test"
 ```
 
+### PreToolUse Hook (Automatic Telemetry)
+
+Prompt discipline is not the only trigger. Merge `hooks/pre_tool_use.template.json` into the host `.claude/settings.json` so risky shell and file-mutation calls automatically invoke `--record`:
+
+```bash
+python .agents/skills/cognitive-persona-arbiter/hooks/pre_tool_use.py --print-template
+python .agents/skills/cognitive-persona-arbiter/hooks/pre_tool_use.py --print-rules
+echo '{"tool_name":"Bash","tool_input":{"command":"git push --force origin main"}}' \
+  | python .agents/skills/cognitive-persona-arbiter/hooks/pre_tool_use.py --dry-run
+```
+
+- **Risk rules:** destructive shell/git, SQL mutation, `.env`/secret access, auth/migration/workflow/infra/manifest paths, deploy/release commands, and credential literals.
+- **Recording:** invokes `--record --mode deterministic --override true --bottlenecks instruction_conflict --sycophancy-blocked false --confidence 0.95` with redacted assumptions; safe calls write nothing.
+- **Fail-open:** never blocks or rewrites the tool call; disable with `ARBITER_HOOK_DISABLED=1` or record every mutation with `ARBITER_HOOK_SCOPE=all-mutations`.
+- Full details and payload format: [`references/pre_tool_use_hook.md`](references/pre_tool_use_hook.md).
+
 ### RSI Interop
 
 The skill ships `resources/rsi-profile.json` (`schema_version: "1.0"`, `domain: cognitive_arbitration`, `task_prefix: TASK-ARB`, `record_prefix: ARB`, `handoff_target: lead`, `contract: resources/agent-contract.json`, capabilities `{tasks_out: false, handoff_out: true, journal_out: true}`).
@@ -116,5 +136,5 @@ Files in `.agents/telemetry/` update across sessions. To keep telemetry local-on
 
 ## Requirements
 
-- **Python 3.9+** (standard library only, zero external dependencies)
+- **Python 3.9+** (standard library only, zero external dependencies; includes the PreToolUse hook)
 - **Permissions**: `tools: ["file_read", "file_write", "terminal"]`, `file_scopes: [".agents/telemetry/*"]`, `hosts: []` (100% offline)
