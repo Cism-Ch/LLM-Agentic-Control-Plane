@@ -5,12 +5,12 @@
 **Lead. Audit. Control. Prove.**
 
 A modular, deterministic AI agent control plane governed by the **Agentic RSI Protocol (v0.4.0)**.
-Unifies **9 standalone-first skills** (5 pack-authored + 4 native-sourced RSI skills) with immutable inter-agent handoffs, append-only decision memory, and zero-dependency security/quality gates.
+Unifies **10 standalone-first skills** (6 pack-authored + 4 native-sourced RSI skills) with immutable inter-agent handoffs, append-only decision memory, and zero-dependency security/quality gates.
 
 ![Version](https://img.shields.io/badge/version-0.5.0-blue)
 ![Protocol](https://img.shields.io/badge/RSI%20Protocol-v0.5.0-indigo)
 ![Python](https://img.shields.io/badge/python-3.10%2B-3776AB)
-![Skills](https://img.shields.io/badge/modular%20skills-9-success)
+![Skills](https://img.shields.io/badge/modular%20skills-10-success)
 ![Baseline](https://img.shields.io/badge/baseline%20checks-zero--dependency-informational)
 
 [Architecture](docs/LACP_ARCHITECTURE.md) | [RSI Interop](docs/RSI_INTEROP.md) | [Task Ledger](docs/TASKS.md) | [Memory Journal](docs/memory/MEMORY.md)
@@ -24,7 +24,7 @@ Unifies **9 standalone-first skills** (5 pack-authored + 4 native-sourced RSI sk
 - [Why L-A-C-P](#why-l-a-c-p)
 - [Quick Start](#quick-start)
 - [Architecture Overview](#architecture-overview)
-- [Pack Catalog (9 Skills)](#pack-catalog-9-skills)
+- [Pack Catalog (10 Skills)](#pack-catalog-10-skills)
 - [Tech Stack](#tech-stack)
 - [Cross-Skill Handoffs & RSI Interop](#cross-skill-handoffs--rsi-interop)
 - [Multi-Target Distribution](#multi-target-distribution)
@@ -103,6 +103,7 @@ LLM-Agentic-Control-Plane/
 |   |-- ai-gouvernance-auditor/       # Skill #3: Multi-jurisdiction AI governance audit
 |   |-- ai-safety-auditor/            # Skill #4: Independent AI safety evaluation
 |   |-- mcp-skill-supply-chain-gate/  # Skill #5: Supply-chain gate for skills & MCP servers
+|   |-- doc-drift-gate/               # Skill #10: Documentary watch & drift gate
 |   |-- ship-integrity-gate/          # Skill #6: Native RSI pre-release security/perf gate
 |   |-- cognitive-persona-arbiter/    # Skill #7: Native RSI anti-drift cognitive regulation
 |   |-- response-integrity-auditor/   # Skill #8: Native RSI adversarial response auditor
@@ -114,9 +115,9 @@ LLM-Agentic-Control-Plane/
 
 ---
 
-## Pack Catalog (9 Skills)
+## Pack Catalog (10 Skills)
 
-### Pack-Authored Audit, Readiness & Supply-Chain Skills (5)
+### Pack-Authored Audit, Readiness & Supply-Chain Skills (6)
 
 | # | Skill | Version | Purpose | Handoff Target |
 | :--- | :--- | :--- | :--- | :--- |
@@ -125,6 +126,7 @@ LLM-Agentic-Control-Plane/
 | 3 | [`ai-gouvernance-auditor`](skills/ai-gouvernance-auditor/SKILL.md) | `v1.0.0` | Consultative multi-jurisdiction AI governance audit (EU/US/UK laws, standards, roles, 12 control domains, evidence scanner, roadmap - **advisory only**). | `lead` |
 | 4 | [`ai-safety-auditor`](skills/ai-safety-auditor/SKILL.md) | `v1.0.0` | Independent evidence-based AI safety evaluation (8 domains / 38 checks, deterministic evaluator, priority actions - **advisory only**). | `ai-gouvernance-auditor` |
 | 5 | [`mcp-skill-supply-chain-gate`](skills/mcp-skill-supply-chain-gate/SKILL.md) | `v1.0.0` | Static supply-chain gate for third-party skills & MCP servers: offline Python AST/text/MCP baseline + optional Cisco Skill Scanner & NVIDIA SkillSpector (OSV.dev), SARIF 2.1.0, secret redaction, CI workflow template. | `ai-safety-auditor` |
+| 6 | [`doc-drift-gate`](skills/doc-drift-gate/SKILL.md) | `v1.0.0` | Documentary watch gate: code-to-doc drift against `doc-map.json`, broken local Markdown links, orphaned `docs/specs/` files, doc bloat budgets, progressive disclosure blueprint, RSI sidecars. | `lead` |
 
 ### Native-Sourced RSI Governance Skills (4, Modularized)
 

@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0",
+  "skill": "doc-drift-gate",
+  "domain": "doc_drift",
+  "task_prefix": "TASK-DOC",
+  "record_prefix": "DOC",
+  "handoff_target": "lead",
+  "capabilities": {
+    "tasks_out": true,
+    "handoff_out": true,
+    "journal_out": true
+  }
+}

@@ -127,6 +127,10 @@
   - **Target files:** `skills/modern-web-audit-gate/*`, `.agents/skills/modern-web-audit-gate/*`, `docs/TASKS.md`
   - **Acceptance criteria:** cleanly skips with informative message when no frontend artifacts exist; supports hybrid monorepo scope flags.
 
+- [x] **`TASK-DOC-03` [P1] - Documentary watch (`docs_freshness.md` + Skill #10 `doc-drift-gate`)**
+  - **Target files:** `.agents/rules/modules/docs_freshness.md`, `AGENTS.md`, `skills/doc-drift-gate/*`, `.agents/skills/doc-drift-gate/*`, `pyproject.toml`, `README.md`, `docs/RSI_INTEROP.md`, `docs/TASKS.md`
+  - **Acceptance criteria:** progressive-disclosure + zero-reward-hacking rule module linked in `AGENTS.md`; zero-dependency `doc_drift_gate.py` checks diff-to-doc drift, broken local Markdown links, orphaned `docs/specs/` files, and doc bloat with RSI sidecars (`--tasks-out`/`--handoff-out`/`--journal-out`); unit tests pass; synced; `validate_pack.py` (10 skills), `memory_engine.py --audit`, `security_audit.py`, and `run_fullstack_eval.py` 100/100 pass.
+
 ## Completed Tasks History
 
 | Date | Task ID | Title & Description | Created / Modified Files |
@@ -156,4 +160,5 @@
 | 2027-01-01 | `TASK-IMP-01` | Append-only evidence hash refresh (`memory_journal.py refresh-evidence`), refreshed-hash validation, XS fast-track pulse tip, tests and task archive rollover | `evals/memory_journal.py`, `evals/rsi_orchestrator.py`, `evals/tests/test_memory_evidence_refresh.py`, `docs/archive/tasks/sprint_archive_2027_01.md`, `docs/TASKS.md` |
 | 2027-01-01 | `TASK-IMP-02` | Activated `.github/workflows/skill-mcp-scan.yml` (baseline SARIF + opt-in Cisco/NVIDIA jobs), added `sync_skills.py --supply-chain-gate` pre-sync baseline gate, fixed repeated append-only evidence refreshes, rewrote self-flagging docs, aligned CI reference and added tests | `.github/workflows/skill-mcp-scan.yml`, `scripts/sync_skills.py`, `skills/mcp-skill-supply-chain-gate/*`, `.agents/skills/mcp-skill-supply-chain-gate/*`, `skills/response-integrity-auditor/references/supply-chain-verifier.md`, `.agents/skills/response-integrity-auditor/references/supply-chain-verifier.md`, `evals/memory_journal.py`, `evals/tests/test_memory_evidence_refresh.py`, `docs/TASKS.md` |
 | 2027-01-01 | `TASK-IMP-03` | Extended `cognitive_heartbeat.py` into a deterministic scheduled/CI report runner: JSON report now summarizes open AHC-1 threads, open journal entries, stale rules, remediation hints and stable summary counts with configurable paths; documented CI/scheduling workflow in `cognitive-heartbeat` skill and added tests | `evals/cognitive_heartbeat.py`, `skills/cognitive-heartbeat/SKILL.md`, `skills/cognitive-heartbeat/evals/test_heartbeat_report.py`, `.agents/skills/cognitive-heartbeat/*`, `docs/TASKS.md` |
+| 2027-01-02 | `TASK-DOC-03` | Added the `docs_freshness.md` progressive-disclosure and zero-reward-hacking rule module linked from `AGENTS.md`; added zero-dependency Skill #10 `doc-drift-gate` (code-to-doc drift via `doc-map.json`, broken Markdown links, orphaned specs, doc bloat, RSI sidecars) with tests, README/RSI interop/pyproject updates and 10-skill sync | `.agents/rules/modules/docs_freshness.md`, `AGENTS.md`, `skills/doc-drift-gate/*`, `.agents/skills/doc-drift-gate/*`, `pyproject.toml`, `README.md`, `docs/RSI_INTEROP.md`, `docs/TASKS.md` |
 

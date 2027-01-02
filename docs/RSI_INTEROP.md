@@ -48,6 +48,7 @@ All 9 skills now live in the modular registry under `skills/<name>/` (5 pack-aut
 | `ai-gouvernance-auditor` | `skills/` | `ai_governance` | `TASK-GOV` / `GOV` | `lead` | all `true` | `skills/ai-gouvernance-auditor/scripts/governance_backlog.py --observations ...` |
 | `ai-safety-auditor` | `skills/` | `ai_safety` | `TASK-SAFETY` / `SAFETY` | `ai-gouvernance-auditor` | all `true` | `skills/ai-safety-auditor/scripts/safety_evaluate.py --findings ...` |
 | `mcp-skill-supply-chain-gate` | `skills/` | `mcp_supply_chain` | `TASK-MCP` / `MCP` | `ai-safety-auditor` | all `true` | `skills/mcp-skill-supply-chain-gate/scripts/supply_chain_gate.py --target ...` |
+| `doc-drift-gate` | `skills/` | `doc_drift` | `TASK-DOC` / `DOC` | `lead` | all `true` | `skills/doc-drift-gate/scripts/doc_drift_gate.py --cwd .` |
 | `ship-integrity-gate` | `skills/` (native-sourced) | `ship_integrity` | `TASK-SHIP` / `SHIP` | `lead` | all `true` | `skills/ship-integrity-gate/scripts/ship_integrity_gate.py` |
 | `response-integrity-auditor` | `skills/` (native-sourced) | `response_integrity` | `TASK-RESP` / `RESP` | `lead` | all `true` | `skills/response-integrity-auditor/scripts/response_sidecar.py --findings ...` |
 | `cognitive-persona-arbiter` | `skills/` (native-sourced) | `cognitive_arbitration` | `TASK-ARB` / `ARB` | `lead` | all `true` | `skills/cognitive-persona-arbiter/scripts/arbiter_audit.py --contract` / `--record [--biases ...] [--reach-gaps ...] --tasks-out ... --handoff-out ... --journal-out ...` |

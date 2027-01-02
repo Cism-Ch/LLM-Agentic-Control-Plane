@@ -1,0 +1,40 @@
+{
+  "schema_version": "1.0",
+  "specs_dir": "docs/specs",
+  "specs_index": "docs/specs/README.md",
+  "max_spec_lines": 300,
+  "max_skill_md_lines": 200,
+  "max_tasks_md_lines": 250,
+  "drift_mappings": [
+    {
+      "id": "MAP-DB",
+      "patterns": ["prisma/*", "prisma/**/*", "supabase/migrations/*"],
+      "expected_docs": ["docs/specs/BACKEND_SCHEMA.md"],
+      "note": "Database schema or migration changes require BACKEND_SCHEMA.md review."
+    },
+    {
+      "id": "MAP-API",
+      "patterns": ["src/app/api/**/*", "app/api/**/*", "src/actions/**/*"],
+      "expected_docs": ["docs/specs/API_CONTRACT.md"],
+      "note": "API route or Server Action changes require API_CONTRACT.md review."
+    },
+    {
+      "id": "MAP-UI",
+      "patterns": ["src/app/**/page.tsx", "src/components/**/*", "app/**/page.tsx"],
+      "expected_docs": ["docs/specs/APP_FLOW.md", "docs/specs/DESIGN_SYSTEM.md"],
+      "note": "User-facing route or component changes require APP_FLOW/DESIGN_SYSTEM review."
+    },
+    {
+      "id": "MAP-ENV",
+      "patterns": [".env.example", "src/env.ts"],
+      "expected_docs": ["docs/specs/TRD.md"],
+      "note": "Environment or security contract changes require TRD.md review."
+    },
+    {
+      "id": "MAP-SKILL",
+      "patterns": ["skills/*/SKILL.md", "skills/*/resources/rsi-profile.json", "scripts/sync_skills.py"],
+      "expected_docs": ["README.md", "docs/RSI_INTEROP.md"],
+      "note": "Modular skill or sync changes require README.md and docs/RSI_INTEROP.md updates."
+    }
+  ]
+}

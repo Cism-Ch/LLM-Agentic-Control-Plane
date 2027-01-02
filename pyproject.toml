@@ -5,4 +5,5 @@ extraPaths = [
   "skills/ai-gouvernance-auditor/scripts",
   "skills/ai-safety-auditor/scripts",
   "skills/mcp-skill-supply-chain-gate/scripts",
+  "skills/doc-drift-gate/scripts",
 ]
